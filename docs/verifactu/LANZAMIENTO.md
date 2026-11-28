@@ -89,10 +89,13 @@ puede actualizarse después (mientras no se mergee, sigue entrando en la misma r
   en plan Hobby («Hobby accounts are limited to daily cron jobs») — el preview del PR #1 falló con
   ese error (comentario de vercel[bot] en el PR). No era solo una limitación de cadencia: bloqueaba
   cualquier despliegue de la rama, incluido el de producción el día del merge.
-- `vercel.json` trae ahora `/api/cron/verifactu-remision` a `0 3 * * *` (diario, válido en Hobby,
-  red de seguridad). La cadencia por minuto que exige la remisión VERI*FACTU se cubre con UNA de:
-  - [ ] **Opción A (Pro)**: contratar Vercel Pro y devolver el schedule a `* * * * *` (decisión de
-    gasto de Iván; descartada el 8-oct).
+- `vercel.json` llevó `/api/cron/verifactu-remision` a `0 3 * * *` (diario, válido en Hobby,
+  red de seguridad) hasta el 28-nov-2026. La cadencia por minuto que exige la remisión VERI*FACTU
+  se cubre con UNA de:
+  - [x] **Opción A (Pro)**: contratar Vercel Pro y devolver el schedule a `* * * * *` (decisión de
+    gasto de Iván; descartada el 8-oct). **Iván contrató Pro el 27-nov-2026 y el 28-nov pidió pasar
+    la remisión a Vercel**: `vercel.json` vuelve a `* * * * *` y la opción B se desactiva en cuanto
+    se compruebe que el cron de Vercel remite.
   - [x] **Opción B (sin coste, elegida por Iván el 8-oct; instalada en ARES2 el 2-nov-2026)**:
     disparo externo por minuto con
     `Authorization: Bearer <CRON_SECRET de Vercel>` desde el Programador de Windows de ARES2:

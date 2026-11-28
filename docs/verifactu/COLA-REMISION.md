@@ -67,16 +67,18 @@ emisión (V07), usando el cliente SOAP mTLS de V09. Base legal: art. 16.1 RRSIF
 ## Operación
 
 - Cron: `GET /api/cron/verifactu-remision` con `Authorization: Bearer
-  $CRON_SECRET`. En `vercel.json` va a `0 3 * * *` (diario: es el máximo del
-  plan Hobby — con `* * * * *` el deploy entero FALLA, verificado 25-09-2026
-  en el preview del PR #1); la cadencia por minuto se logra con Vercel Pro
-  (restaurar `* * * * *`) o con el disparo externo
-  `scripts/verifactu-cron-externo.ps1` (el elegido: tarea
-  `KuentasVerifactu-Remision` en ARES2, secreto en la variable de usuario
-  `KUENTAS_CRON_SECRET`; se instala con `-Instalar` como administrador).
-  Hasta el primer obligado corre semanal (`-Instalar -Semanal`, decisión de
-  Iván del 2-nov-2026); antes de activarlo, `-Instalar` la devuelve a cada
-  minuto.
+  $CRON_SECRET`, cada minuto: `* * * * *` en `vercel.json` desde el
+  28-nov-2026 (el equipo de Vercel está en Pro desde el 27-nov). Vercel envía
+  esa cabecera por sí mismo porque el proyecto tiene la variable `CRON_SECRET`.
+  Antes iba a `0 3 * * *` (diario: es el máximo del plan Hobby — con
+  `* * * * *` el deploy entero FALLA, verificado 25-09-2026 en el preview del
+  PR #1) y la cadencia por minuto la daba el disparo externo
+  `scripts/verifactu-cron-externo.ps1` (tarea `KuentasVerifactu-Remision` en
+  ARES2, secreto en la variable de usuario `KUENTAS_CRON_SECRET`; se instala
+  con `-Instalar` como administrador). Esa tarea se desactiva en cuanto se
+  compruebe que el cron de Vercel remite. Mientras coincidan no hay doble
+  envío: los dos llaman al mismo endpoint y el reclamo de lote es atómico
+  (ver el paso 2 del flujo).
 - Estado: `GET /api/verifactu/estado-remision` (mismo Bearer): contadores de
   outbox/registros, pendiente más antiguo y situación por obligado (flujo,
   fallos, breaker).
@@ -87,10 +89,12 @@ emisión (V07), usando el cliente SOAP mTLS de V09. Base legal: art. 16.1 RRSIF
 ## [REVISIÓN IVAN]
 
 - El plan **Hobby** de Vercel solo permite crons **diarios** y con `* * * * *`
-  el deploy FALLA (no solo el cron): por eso `vercel.json` queda en `0 3 * * *`
+  el deploy FALLA (no solo el cron): por eso `vercel.json` quedó en `0 3 * * *`
   como red de seguridad. Decidido por Iván el 8-oct: disparo externo por
   minuto desde el Programador de Windows de ARES2 con el mismo Bearer
   (`scripts/verifactu-cron-externo.ps1 -Instalar`); plan **Pro** descartado.
+  Iván contrató Vercel **Pro** el 27-nov-2026 y el 28-nov pidió pasar la
+  remisión a Vercel: `vercel.json` vuelve a `* * * * *`.
 - `maxDuration = 60` en el cron: suficiente para lotes normales; si un día hay
   >1000 registros acumulados en muchos obligados, revisar (drena 1000/obligado
   y minuto).
