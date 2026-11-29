@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Building2, Mail, User, Hash, Briefcase, Lock, ArrowLeft, AlertCircle, CheckCircle, Loader2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { fireConversion } from "@/lib/gtag";
-import { apuntarBoletin, BOLETIN_TEXTO } from "@/lib/boletin";
+import { apuntarBoletin, BOLETIN_TEXTO, EMPRESAS_TEXTO } from "@/lib/boletin";
 
 const SECTORES = [
   "Tecnología / Software", "Consultoría", "Construcción", "Comercio / Retail",
@@ -20,6 +20,7 @@ export default function RegistroEmpresaPage() {
   const [success, setSuccess] = useState(false);
   const [apiError, setApiError] = useState("");
   const [boletin, setBoletin] = useState(false); // D6: casilla opcional, sin marcar
+  const [empresas, setEmpresas] = useState(false); // consentimiento único de empresas (aparte, sin marcar)
 
   function validate() {
     const e: Record<string, string> = {};
@@ -95,7 +96,7 @@ export default function RegistroEmpresaPage() {
       }).catch(() => { /* non-fatal */ });
 
       // 3. Boletín: solo si marcó la casilla; doble confirmación por correo (lib/boletin.ts)
-      if (boletin) apuntarBoletin(form.email, form.name, "registro-empresa");
+      if (boletin || empresas) apuntarBoletin(form.email, form.name, "registro-empresa", { boletin, empresas });
 
       fireConversion(5.0, "EUR");
       setSuccess(true);
@@ -115,8 +116,8 @@ export default function RegistroEmpresaPage() {
           </div>
           <h2 className="text-xl font-bold text-brand-text mb-2">¡Cuenta empresa creada!</h2>
           <p className="text-brand-muted text-sm mb-4">Revisa tu email y haz clic en el enlace de verificación para activar tu cuenta.</p>
-          {boletin && (
-            <p className="text-brand-muted text-xs mb-4">Para el boletín te llegará otro correo: pulsa «Sí, confirmo mi suscripción». Sin confirmarlo no te escribiremos.</p>
+          {(boletin || empresas) && (
+            <p className="text-brand-muted text-xs mb-4">Para lo que marcaste te llegará otro correo: pulsa «Sí, confirmo mi suscripción». Sin confirmarlo no te escribiremos.</p>
           )}
           <Link href="/login" className="inline-block bg-brand-blue text-white font-semibold px-6 py-2.5 rounded-lg hover:opacity-90 transition text-sm">
             Ir a iniciar sesión
@@ -231,6 +232,16 @@ export default function RegistroEmpresaPage() {
                 className="mt-0.5 shrink-0"
               />
               <span>{BOLETIN_TEXTO} (Opcional)</span>
+            </label>
+
+            <label className="flex items-start gap-2 text-xs text-brand-muted cursor-pointer">
+              <input
+                type="checkbox"
+                checked={empresas}
+                onChange={(e) => setEmpresas(e.target.checked)}
+                className="mt-0.5 shrink-0"
+              />
+              <span>{EMPRESAS_TEXTO} (Opcional: te pediremos que lo confirmes por correo)</span>
             </label>
 
             {apiError && (

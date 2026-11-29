@@ -11,7 +11,15 @@ export const BOLETIN_TEXTO =
   "Quiero recibir el boletín de Kuentas (novedades de facturación y VERI*FACTU, como mucho uno al mes). " +
   "Te pediremos que lo confirmes por correo y podrás darte de baja cuando quieras.";
 
-export function apuntarBoletin(email: string, nombre: string, origen: string): void {
+// Consentimiento único de empresas (29-nov-2026): casilla APARTE; lista 132 «MILBROTES para empresas
+// (consentimiento)» con CONSENT_EMPRESAS. Va en la misma confirmación que el boletín si se marcan las dos.
+export const EMPRESAS_TEXTO =
+  "Quiero recibir de MILBROTES, S.L. novedades de sus herramientas para empresas (Kuentas, OFIZIO, IAVoz, " +
+  "Camiseta.Studio y MILBROTES). Como mucho un correo al mes de cada una; puedo darme de baja en cada correo.";
+
+export function apuntarBoletin(email: string, nombre: string, origen: string,
+                               opciones: { boletin: boolean; empresas: boolean } = { boletin: true, empresas: false }): void {
+  if (!opciones.boletin && !opciones.empresas) return;
   try {
     fetch(WORKER, {
       method: "POST",
@@ -20,12 +28,14 @@ export function apuntarBoletin(email: string, nombre: string, origen: string): v
         email,
         nombre,
         site: "kuentas.eu",
-        brevo_list: LISTA_BOLETIN,
+        ...(opciones.boletin ? { brevo_list: LISTA_BOLETIN } : {}),
         nicho: "kuentas-boletin",
         subid: "kuentas-app-" + origen,
         magnet: "Boletín de Kuentas",
-        consent_rgpd: "yes",
-        consent_text: ("Registro en app.kuentas.eu: " + BOLETIN_TEXTO).slice(0, 240),
+        consent_rgpd: opciones.boletin ? "yes" : "no",
+        consent_text: opciones.boletin ? ("Registro en app.kuentas.eu: " + BOLETIN_TEXTO).slice(0, 240) : "",
+        consent_empresas: opciones.empresas,
+        empresas_text: opciones.empresas ? ("Registro en app.kuentas.eu: " + EMPRESAS_TEXTO).slice(0, 240) : "",
         source: "app.kuentas.eu:" + origen,
         lead_magnet_url: window.location.href.slice(0, 300),
       }),
