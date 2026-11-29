@@ -6,6 +6,7 @@ import Link from "next/link";
 import { User, Mail, Phone, Lock, ArrowLeft, AlertCircle, CheckCircle, Loader2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { fireConversion } from "@/lib/gtag";
+import { apuntarBoletin, BOLETIN_TEXTO } from "@/lib/boletin";
 
 const API = "https://cuentas-eu.vercel.app/api/contact";
 
@@ -16,6 +17,7 @@ export default function RegistroProfesionalPage() {
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [apiError, setApiError] = useState("");
+  const [boletin, setBoletin] = useState(false); // D6: casilla opcional, sin marcar
 
   function validate() {
     const e: Record<string, string> = {};
@@ -83,6 +85,9 @@ export default function RegistroProfesionalPage() {
         body: JSON.stringify({ name: form.name, email: form.email, telefono: form.telefono, tipo: "profesional", perfil: "autonomo" }),
       }).catch(() => { /* non-fatal */ });
 
+      // 3. Boletín: solo si marcó la casilla; doble confirmación por correo (lib/boletin.ts)
+      if (boletin) apuntarBoletin(form.email, form.name, "registro-profesional");
+
       fireConversion(5.0, "EUR");
       setSuccess(true);
     } catch {
@@ -101,6 +106,9 @@ export default function RegistroProfesionalPage() {
           </div>
           <h2 className="text-xl font-bold text-brand-text mb-2">Cuenta creada</h2>
           <p className="text-brand-muted text-sm mb-4">Revisa tu email y haz clic en el enlace de verificación para activar tu cuenta.</p>
+          {boletin && (
+            <p className="text-brand-muted text-xs mb-4">Para el boletín te llegará otro correo: pulsa «Sí, confirmo mi suscripción». Sin confirmarlo no te escribiremos.</p>
+          )}
           <Link href="/login" className="inline-block bg-brand-blue text-white font-semibold px-6 py-2.5 rounded-lg hover:opacity-90 transition text-sm">
             Ir a iniciar sesión
           </Link>
@@ -191,6 +199,16 @@ export default function RegistroProfesionalPage() {
                 />
               </div>
             </div>
+
+            <label className="flex items-start gap-2 text-xs text-brand-muted cursor-pointer">
+              <input
+                type="checkbox"
+                checked={boletin}
+                onChange={(e) => setBoletin(e.target.checked)}
+                className="mt-0.5 shrink-0"
+              />
+              <span>{BOLETIN_TEXTO} (Opcional)</span>
+            </label>
 
             {apiError && (
               <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-600 flex items-center gap-2">
