@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { Building2, Mail, User, Hash, Briefcase, Lock, ArrowLeft, AlertCircle, CheckCircle, Loader2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { invitacionDelAlta } from "@/lib/invitaciones";
 import { fireConversion } from "@/lib/gtag";
 import { apuntarBoletin, BOLETIN_TEXTO, EMPRESAS_TEXTO } from "@/lib/boletin";
 
@@ -43,11 +44,13 @@ export default function RegistroEmpresaPage() {
     try {
       // 1. Create Supabase auth account
       const supabase = createClient();
+      // Código del enlace de invitación (programa de invitaciones): un trigger de la base lo apunta al crear la cuenta.
+      const inv = invitacionDelAlta(new URLSearchParams(window.location.search).get("inv"));
       const { data: authData, error: authError } = await supabase.auth.signUp({
         email: form.email,
         password: form.password,
         options: {
-          data: { name: form.name, empresa: form.empresa, tipo: "empresa" },
+          data: { name: form.name, empresa: form.empresa, tipo: "empresa", ...(inv ? { inv } : {}) },
           emailRedirectTo: `${window.location.origin}/dashboard`,
         },
       });
