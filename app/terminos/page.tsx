@@ -19,7 +19,7 @@ export default function TerminosPage() {
         </Link>
 
         <h1 className="text-3xl font-bold text-brand-text mb-2">Términos de Servicio</h1>
-        <p className="text-brand-muted mb-8">Última actualización: 13 de noviembre de 2026</p>
+        <p className="text-brand-muted mb-8">Última actualización: 29 de noviembre de 2026</p>
 
         <div className="prose prose-sm max-w-none text-brand-text space-y-6">
           <section>
@@ -83,6 +83,22 @@ export default function TerminosPage() {
               lo renuevas, mantienes sus funciones 7 días más y después tu cuenta pasa al plan Gratis, sin
               perder tus datos. También puedes darte de baja por email (apartado 10). No se realizan
               reembolsos por periodos parciales.
+            </p>
+            <p className="text-brand-muted leading-relaxed mt-2">
+              Mientras tu cuenta esté en el plan Gratis, los PDF de tus facturas llevan al pie, en letra pequeña, la
+              línea «Factura emitida con Kuentas · facturación gratis para autónomos · kuentas.eu». Esa línea no
+              cambia ningún dato de la factura ni su código QR. En los planes de pago, el PDF no la lleva.
+            </p>
+            <p className="text-brand-muted leading-relaxed mt-2">
+              <strong className="text-brand-text">Programa de invitaciones.</strong> Si tu cuenta tiene enlace de
+              invitación (aparece en Ajustes), por cada persona que se registre con él, confirme su email, ponga en
+              su perfil su propio NIF y emita con VERI*FACTU su primera factura en los 60 días siguientes a su
+              registro, te regalamos un mes: se suma a la caducidad de tu plan de pago o, si estás en el plan
+              Gratis, es un mes del plan Autónomo. Como máximo, 6 meses en cada periodo de 12 meses, y un solo
+              premio por persona invitada, por NIF y por email. No se aplica a las cuentas de pago sin caducidad, a
+              las cuentas internas o de prueba ni a las invitaciones a uno mismo. El mes regalado no se paga, no se
+              renueva solo y no se puede cambiar por dinero. Lo comprobamos una vez al día. Podemos cambiar o
+              terminar el programa; los meses ya concedidos se mantienen.
             </p>
             <p className="text-brand-muted leading-relaxed mt-2">
               {PASARELA_COBRO === "stripe"

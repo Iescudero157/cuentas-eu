@@ -258,7 +258,8 @@ export default function RegistroEmpresaPage() {
 
           <p className="mt-4 text-center text-xs text-brand-muted">
             Al registrarte aceptas nuestros{" "}
-            <a href="/privacidad" className="text-brand-blue hover:underline">términos de uso y política de privacidad</a>.
+            <a href="/terminos" className="text-brand-blue hover:underline">términos de uso</a> y{" "}
+            <a href="/privacidad" className="text-brand-blue hover:underline">política de privacidad</a>.
           </p>
         </div>
       </div>

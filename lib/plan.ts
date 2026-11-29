@@ -158,6 +158,17 @@ export function planEfectivo(datos: DatosPlan | null | undefined, ahora: Date = 
   return estadoPlan(datos, ahora).efectivo;
 }
 
+/**
+ * Pie de las facturas del plan Gratis (29-nov-2026): una línea discreta al pie del PDF, fuera de los datos de la
+ * factura y del QR de VERI*FACTU. Las facturas de los planes de pago no llevan pie de Kuentas.
+ */
+export const PIE_FACTURA_GRATIS = "Factura emitida con Kuentas · facturación gratis para autónomos · kuentas.eu";
+
+/** Pie del PDF de una factura según el plan que aplica hoy al emisor: el del plan Gratis o ninguno. */
+export function pieFacturaDelPlan(datos: DatosPlan | null | undefined, ahora: Date = new Date()): string | null {
+  return planEfectivo(datos, ahora) === "gratis" ? PIE_FACTURA_GRATIS : null;
+}
+
 export type TipoAviso = "d7" | "d1" | "d0";
 
 /**

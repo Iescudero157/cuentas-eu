@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { generateInvoicePDFBuffer } from "@/lib/pdf/invoice-pdf-server";
 import { invoicePDFDataFromRow, rectificadaParaPDF } from "@/lib/pdf/invoice-pdf-data";
+import { pieFacturaDelPlan } from "@/lib/plan";
 import { bloqueQRParaInvoice } from "@/lib/verifactu/qr-factura";
 import { ErrorQR } from "@/lib/verifactu/qr";
 import { limitarTasa, respuesta429 } from "@/lib/verifactu/seguridad-http";
@@ -37,9 +38,11 @@ export async function GET(
     return NextResponse.json({ error: "Factura no encontrada" }, { status: 404 });
   }
 
+  // select("*"): además de los datos del emisor, el plan y su caducidad, que deciden el pie del plan Gratis.
+  // Funciona antes y después de la migración de caducidad mensual, como lib/pago-plan.ts.
   const { data: profile } = await supabase
     .from("profiles")
-    .select("name, nif, address, factura_marca")
+    .select("*")
     .eq("id", user.id)
     .single();
 
@@ -48,7 +51,7 @@ export async function GET(
     // Rectificativa: número y fecha de la factura rectificada (art. 15.4 RD 1619/2012)
     const rectificada = await rectificadaParaPDF(supabase, user.id, invoice);
     const pdfBuffer = await generateInvoicePDFBuffer(
-      invoicePDFDataFromRow(invoice, profile, verifactu, rectificada)
+      invoicePDFDataFromRow(invoice, profile, verifactu, rectificada, pieFacturaDelPlan(profile))
     );
     return new NextResponse(new Uint8Array(pdfBuffer), {
       status: 200,

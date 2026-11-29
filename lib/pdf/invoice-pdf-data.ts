@@ -85,7 +85,9 @@ export function invoicePDFDataFromRow(
   invoice: InvoiceRowForPDF,
   profile: IssuerProfileForPDF | null,
   verifactu: BloqueQRFactura | null = null,
-  rectificada: RectificadaForPDF | null = null
+  rectificada: RectificadaForPDF | null = null,
+  /** Pie del plan Gratis (pieFacturaDelPlan, lib/plan.ts); null en los planes de pago y en las facturas del TPV. */
+  piePlan: string | null = null
 ): InvoicePDFServerData {
   const tipo = tipoFacturaDeDocumento(invoice);
   return {
@@ -117,5 +119,6 @@ export function invoicePDFDataFromRow(
     marca: normalizarMarca(profile?.factura_marca),
     formaPago: etiquetaFormaPago(invoice.payment_method),
     notas: notasImprimibles(invoice.notes),
+    piePlan,
   };
 }

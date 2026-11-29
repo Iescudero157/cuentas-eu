@@ -59,6 +59,11 @@ export interface InvoicePDFServerData {
   formaPago?: string | null;
   /** Notas de la factura que se imprimen (sin marcas internas). */
   notas?: string | null;
+  /**
+   * Pie del plan Gratis («Factura emitida con Kuentas…», lib/plan.ts): una línea de 7 pt al pie de la página. No es
+   * un dato de la factura ni toca el QR. Sin él (planes de pago, facturas del TPV), la factura no lleva pie de Kuentas.
+   */
+  piePlan?: string | null;
 }
 
 function fechaLegible(iso: string): string {
@@ -169,6 +174,8 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   footerText: { fontSize: 8, color: "#aaa" },
+  footerCentrado: { justifyContent: "center" },
+  piePlan: { fontSize: 7, color: "#9a9a9a" },
   // QR tributario (V08): al principio de la factura, antes del contenido,
   // centrado, con zona en blanco alrededor (fondo blanco de la página) y
   // textos con tamaño ≥ al del resto de datos de la factura (doc. QR AEAT §3).
@@ -393,13 +400,12 @@ function InvoiceDocument({ data }: { data: InvoicePDFServerData }) {
           </View>
         )}
 
-        {/* Footer */}
-        <View style={styles.footer}>
-          <Text style={styles.footerText}>
-            KUENTAS.EU - Gestion financiera con IA para autonomos
-          </Text>
-          <Text style={styles.footerText}>kuentas.eu</Text>
-        </View>
+        {/* Pie de Kuentas: solo en las facturas del plan Gratis (los planes de pago no llevan pie) */}
+        {data.piePlan && (
+          <View style={[styles.footer, styles.footerCentrado]}>
+            <Text style={styles.piePlan}>{data.piePlan}</Text>
+          </View>
+        )}
       </Page>
     </Document>
   );
@@ -453,6 +459,7 @@ function estilosMarca(m: MarcaFactura) {
     totalFinalTexto: { color: "#ffffff", fontFamily: "Helvetica-Bold", fontSize: 10.5 },
     nota: { marginTop: 14, fontSize: 8, color: "#555555", fontFamily: "Helvetica-Oblique", lineHeight: 1.4 },
     pie: { position: "absolute", left: 36, right: 36, bottom: 26, fontSize: 7.5, color: "#6b6b6b", textAlign: "center", borderTopWidth: 0.5, borderTopColor: "#cccccc", paddingTop: 6 },
+    piePlan: { position: "absolute", left: 36, right: 36, bottom: 14, fontSize: 7, color: "#9a9a9a", textAlign: "center" },
   });
 }
 
@@ -568,6 +575,11 @@ function InvoiceDocumentMarca({ data, marca }: { data: InvoicePDFServerData; mar
         {marca.pie && (
           <Text style={s.pie} fixed>
             {marca.pie}
+          </Text>
+        )}
+        {data.piePlan && (
+          <Text style={s.piePlan} fixed>
+            {data.piePlan}
           </Text>
         )}
       </Page>

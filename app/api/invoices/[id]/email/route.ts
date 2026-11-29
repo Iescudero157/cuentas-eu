@@ -4,6 +4,7 @@ import { Resend } from "resend";
 import { invoiceEmailTemplate } from "@/lib/email/templates";
 import { generateInvoicePDFBuffer } from "@/lib/pdf/invoice-pdf-server";
 import { invoicePDFDataFromRow, rectificadaParaPDF } from "@/lib/pdf/invoice-pdf-data";
+import { pieFacturaDelPlan } from "@/lib/plan";
 import { bloqueQRParaInvoice } from "@/lib/verifactu/qr-factura";
 import {
   esCausaExencionIva,
@@ -67,9 +68,11 @@ export async function POST(
   }
 
   // Get issuer profile
+  // select("*"): además de los datos del emisor, el plan y su caducidad, que deciden el pie del plan Gratis.
+  // Funciona antes y después de la migración de caducidad mensual, como lib/pago-plan.ts.
   const { data: profile } = await supabase
     .from("profiles")
-    .select("name, nif, email, address, factura_marca")
+    .select("*")
     .eq("id", user.id)
     .single();
 
@@ -125,7 +128,7 @@ export async function POST(
     const verifactu = await bloqueQRParaInvoice(supabase, user.id, invoice);
     const rectificada = await rectificadaParaPDF(supabase, user.id, invoice);
     pdfBuffer = await generateInvoicePDFBuffer(
-      invoicePDFDataFromRow(invoice, profile, verifactu, rectificada)
+      invoicePDFDataFromRow(invoice, profile, verifactu, rectificada, pieFacturaDelPlan(profile))
     );
   } catch (pdfErr) {
     console.error("Error generando PDF:", pdfErr);
@@ -140,11 +143,18 @@ export async function POST(
     // Facturas legacy/borrador: continue sending email without attachment
   }
 
+  // El correo dice «responde a este email»: las respuestas van al emisor (kuentas.eu no tiene buzón). Su email del
+  // perfil o, si no lo tiene, el de su cuenta.
+  const responderA = [profile?.email, user.email]
+    .map((e) => (typeof e === "string" ? e.trim() : ""))
+    .find((e) => RE_EMAIL.test(e));
+
   try {
     const resend = getResend();
     const { error: emailError } = await resend.emails.send({
       from: `${nombreRemitenteSeguro(profile?.name || "KUENTAS.EU")} <hola@kuentas.eu>`,
       to: [recipientEmail],
+      ...(responderA ? { replyTo: responderA } : {}),
       subject,
       html,
       ...(pdfBuffer
