@@ -118,7 +118,7 @@ puede actualizarse después (mientras no se mergee, sigue entrando en la misma r
   jurídica) y legales V20 — pueden ir en el mismo PR antes del merge.
 - [ ] Mergear el PR `verifactu` → `main` (squash NO recomendado: el historial por ítem documenta la trazabilidad SIF). Vercel despliega `main` a app.kuentas.eu.
 - [ ] Smoke test en producción: login, `/dashboard/verifactu` (módulo inactivo), `/verifactu` pública, PDF de declaración responsable, emisión legacy intacta (ningún tenant con `sif_config.activo`).
-- [ ] Alta de Mercadonet como primer obligado según `ALTA-MERCADONET.md` §2 (SQL de `--sql`), `entorno_aeat='pruebas'` primero; a `produccion` cuando Iván lo decida (obligación: IS 01-01-2027, resto 01-07-2027).
+- [ ] Alta de Mercadonet como primer obligado según `ALTA-MERCADONET.md` §2 (SQL de `--sql`), `entorno_aeat='pruebas'` primero; a `produccion` cuando Iván lo decida (obligación: antes del 06-10-2028 para todos, RD-ley 43/2026).
 
 ### 2.6 Rollback
 - El módulo es **opt-in por tenant**: sin filas activas en `sif_config` la app se comporta como el flujo legacy → riesgo de regresión bajo.

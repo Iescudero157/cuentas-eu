@@ -15,7 +15,7 @@
 -- Qué pone en el perfil del emisor (sale en cada factura): razón social, NIF y domicilio de la escritura; sin
 -- retención de IRPF por defecto (sociedad); plan Business sin caducidad (cuentas internas de la productora).
 -- Ojo: una vez iniciado VERI*FACTU en producción, se mantiene al menos hasta el 31 de diciembre (art. 17 Orden
--- HAC/1177/2024); desde el 1-ene-2027 es obligatorio para las sociedades. Este SQL nunca desactiva una
+-- HAC/1177/2024); es obligatorio antes del 6-oct-2028 para todos (RD-ley 43/2026). Este SQL nunca desactiva una
 -- configuración que ya esté activa. Si una cuenta se crea con otro correo, cambiar solo ese correo (abajo).
 -- Es un único comando: o se aplica entero o no se aplica nada.
 -- =====================================================================================================

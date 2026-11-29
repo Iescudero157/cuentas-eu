@@ -70,7 +70,7 @@ node scripts/verifactu-alta-mercadonet.mjs --sql                     # SQL del a
 | 3 | `VERIFACTU_CERT_KEK_BASE64` en Vercel | `openssl rand -base64 32` (custodia V11). |
 | 4 | `CRON_SECRET` en Vercel + cron por minuto | El cron `verifactu-remision` cada minuto exige Vercel Pro (o disparo externo con el mismo Bearer, V10). |
 | 5 | Ratificar la declaración responsable (V19) y los legales (V20) | Quitar `DECLARACION_ES_BORRADOR` tras revisión de Iván/asesor. |
-| 6 | Decisión de paso a producción AEAT | `entorno_aeat='produccion'` + `fecha_inicio_verifactu`; obligación legal: IS 01-01-2027, resto 01-07-2027 (RD-ley 15/2025). |
+| 6 | Decisión de paso a producción AEAT | `entorno_aeat='produccion'` + `fecha_inicio_verifactu`; obligación legal: antes del 06-10-2028 para todos (RD-ley 43/2026; antes, IS 01-01-2027 y resto 01-07-2027 por el RD-ley 15/2025). |
 | 7 | Confirmar buzón del usuario (info@ vs kuentas@) | El alta usa `info@mercadonet.es` como propuesta. |
 
 Nota del entorno de pruebas compartido: al abrir una cadena nueva el portal puede

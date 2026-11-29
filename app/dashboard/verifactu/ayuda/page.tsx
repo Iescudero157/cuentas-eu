@@ -146,20 +146,18 @@ const FAQ: { pregunta: string; respuesta: React.ReactNode }[] = [
       <>
         <p>
           La obligación afecta a los empresarios y profesionales que facturan con un
-          programa informático (art. 3.1 del RD 1007/2023). Las fechas vigentes, tras
-          el RD-ley 15/2025, son:
+          programa informático (art. 3.1 del RD 1007/2023). Según el Real
+          Decreto-ley 43/2026, de 24 de noviembre (BOE del 25 de noviembre de 2026),
+          todos tienen que tener su programa adaptado{" "}
+          <strong>antes del 6 de octubre de 2028</strong>: sociedades (contribuyentes
+          del Impuesto sobre Sociedades), autónomos (IRPF), no residentes con
+          establecimiento permanente y entidades en atribución de rentas.
         </p>
-        <ul className="list-disc pl-5 mt-2 space-y-1">
-          <li>
-            <strong>1 de enero de 2027</strong>: sociedades (contribuyentes del
-            Impuesto sobre Sociedades).
-          </li>
-          <li>
-            <strong>1 de julio de 2027</strong>: el resto — autónomos (IRPF), no
-            residentes con establecimiento permanente y entidades en atribución de
-            rentas.
-          </li>
-        </ul>
+        <p className="mt-2">
+          Esa fecha sustituye a las de 2027 del RD-ley 15/2025. El RD-ley 43/2026 está
+          en vigor desde el 26 de noviembre de 2026 y pendiente de convalidación en el
+          Congreso.
+        </p>
         <p className="mt-2">
           Quedan fuera, entre otros: las empresas acogidas al SII (ya remiten sus
           libros registro a la AEAT), los territorios forales (País Vasco tiene
@@ -170,7 +168,7 @@ const FAQ: { pregunta: string; respuesta: React.ReactNode }[] = [
     ),
   },
   {
-    pregunta: "Si la obligación empieza en 2027, ¿por qué usarlo ya?",
+    pregunta: "Si la obligación empieza en octubre de 2028, ¿por qué usarlo ya?",
     respuesta: (
       <p>
         La AEAT admite el envío voluntario desde 2025 y esta fase de rodaje tiene
@@ -336,8 +334,8 @@ const FAQ: { pregunta: string; respuesta: React.ReactNode }[] = [
         Sí, con una regla: una vez empiezas a funcionar como VERI*FACTU debes
         mantenerlo al menos hasta el 31 de diciembre del año en curso, y la renuncia
         se comunica a la AEAT antes de fin de año (art. 17 de la Orden
-        HAC/1177/2024). Durante la fase de rodaje voluntario (antes de tu fecha de
-        obligación de 2027) puedes abandonar el envío sin penalización. Si es tu
+        HAC/1177/2024). Durante la fase de rodaje voluntario (antes de la fecha de
+        obligación, el 6 de octubre de 2028) puedes abandonar el envío sin penalización. Si es tu
         caso, escríbenos y lo gestionamos.
       </p>
     ),
@@ -518,7 +516,7 @@ export default function AyudaVerifactuPage() {
       <p className="text-xs text-brand-muted leading-relaxed">
         Esta guía es informativa y no constituye asesoramiento fiscal. Normativa de
         referencia: Real Decreto 1007/2023, de 5 de diciembre (RRSIF), Orden
-        HAC/1177/2024, de 17 de octubre, y Real Decreto-ley 15/2025 (calendario).
+        HAC/1177/2024, de 17 de octubre, y Real Decreto-ley 43/2026 (calendario).
         Para tu caso concreto, consulta con tu asesor. ¿Dudas sobre Kuentas?{" "}
         <a href="mailto:kuentas@mercadonet.es" className="text-brand-blue hover:underline">
           kuentas@mercadonet.es

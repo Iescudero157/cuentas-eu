@@ -17,13 +17,16 @@ marcados **[REVISIÓN IVAN/ASESOR]**.
 | **RD 1007/2023**, de 5 de diciembre (aprueba el **RRSIF**, Reglamento de requisitos de los sistemas informáticos de facturación) | Requisitos de los SIF, registros de alta/anulación, huella, declaración responsable, VERI*FACTU | BOE 06/12/2023, BOE-A-2023-24840 (consolidado) |
 | **Orden HAC/1177/2024**, de 17 de octubre | Especificaciones técnicas y funcionales: 21 artículos + anexo «Estructura de los ficheros» | BOE 28/10/2024, BOE-A-2024-22138 (consolidado) |
 | **RD 254/2025** (BOE 02/04/2025) y **RD-ley 15/2025** (BOE 03/12/2025, convalidado) | Modifican plazos del RRSIF | — |
+| **RD-ley 43/2026**, de 24 de noviembre (BOE 25/11/2026, en vigor el 26/11/2026, pendiente de convalidación), DF 1.ª | Nueva redacción de la DF 4.ª del RRSIF: fecha única para los obligados del art. 3.1 | BOE-A-2026-24701 |
 | **RD 1619/2012** (Reglamento de facturación), arts. **6.5, 7.5 y 8.4** añadidos por la DF 1.ª del RD 1007/2023 | QR y leyenda como contenido de la factura | consolidado |
 | **Art. 29.2.j) LGT** (Ley 58/2003) y **art. 201 bis LGT** (sanciones, Ley 11/2021) | Obligación de fondo y régimen sancionador (hasta 50.000 €/ejercicio por tenencia de SIF no conforme; 150.000 € para el productor por sistema y año) | consolidado |
 | **Doc. técnica sede AEAT** (Sistemas Informáticos de Facturación y VERI*FACTU → Información técnica) | Diseños de registro, XSD, WSDL, algoritmo de huella, especificación del QR, validaciones y errores, portal de pruebas | sede.agenciatributaria.gob.es |
 
-**Plazos vigentes** (RRSIF DF 4.ª tras RD 254/2025 y RD-ley 15/2025): obligados del art. 3.1
-contribuyentes del IS → **01/01/2027**; resto (autónomos IRPF, IRNR con EP, entidades en
-atribución) → **01/07/2027**. Para el **productor/comercializador** de software (Kuentas) la
+**Plazos vigentes** (RRSIF DF 4.ª en la redacción del RD-ley 43/2026): todos los obligados del
+art. 3.1 (IS, autónomos IRPF, IRNR con EP, entidades en atribución) → **antes del 06/10/2028**,
+según la AEAT (nota del 25/11/2026); la DF 4.ª lo vincula al fin del plazo de la letra b) del
+apartado 1 de la DF 4.ª del RD 238/2026 (factura electrónica). Antes: IS 01/01/2027 y resto
+01/07/2027 (RD-ley 15/2025). Para el **productor/comercializador** de software (Kuentas) la
 obligación de ofrecer solo SIF conformes con declaración responsable es efectiva ya: todo lo
 que se comercialice hoy debe cumplir. La AEAT admite remisión voluntaria desde 2025 (art. 15
 RRSIF): es la fase de rodaje que usaremos en V17.
