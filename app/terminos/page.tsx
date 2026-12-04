@@ -19,7 +19,7 @@ export default function TerminosPage() {
         </Link>
 
         <h1 className="text-3xl font-bold text-brand-text mb-2">Términos de Servicio</h1>
-        <p className="text-brand-muted mb-8">Última actualización: 29 de noviembre de 2026</p>
+        <p className="text-brand-muted mb-8">Última actualización: 4 de diciembre de 2026</p>
 
         <div className="prose prose-sm max-w-none text-brand-text space-y-6">
           <section>
@@ -104,9 +104,8 @@ export default function TerminosPage() {
               {PASARELA_COBRO === "stripe"
                 ? "Los pagos se procesan a través de Stripe Payments Europe, Ltd. (Irlanda), como encargado del pago."
                 : "Los pagos se procesan a través del TPV Virtual de BBVA (Redsys)."}{" "}
-              KUENTAS.EU no almacena datos de tarjetas. Hasta que MILBROTES, S.L. active sus propias cuentas de
-              cobro, los cobros y las facturas de los planes de pago los emite MERCADONET GLOBAL S.L. (NIF
-              B98407901).
+              KUENTAS.EU no almacena datos de tarjetas. Los cobros y las facturas de los planes de pago los
+              emite MILBROTES, S.L. (NIF B05772710).
             </p>
           </section>
 

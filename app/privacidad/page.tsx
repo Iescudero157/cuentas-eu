@@ -21,7 +21,7 @@ export default function PrivacidadPage() {
 
       <main className="max-w-4xl mx-auto px-4 py-12">
         <h1 className="text-3xl font-bold text-brand-text mb-2">Política de Privacidad</h1>
-        <p className="text-brand-muted mb-8">Última actualización: 13 de noviembre de 2026</p>
+        <p className="text-brand-muted mb-8">Última actualización: 4 de diciembre de 2026</p>
 
         <section className="border-l-4 border-brand-blue bg-slate-50 rounded-md px-4 py-3 mb-8 text-sm text-brand-text leading-relaxed">
           <h2 className="font-bold mb-2">Cambio de responsable del tratamiento</h2>
@@ -111,8 +111,7 @@ export default function PrivacidadPage() {
                 {PASARELA_COBRO === "stripe"
                   ? "Stripe Payments Europe, Ltd. (Irlanda), como encargado del pago, para el cobro de los planes de pago."
                   : "TPV Virtual de BBVA (Redsys), para el cobro de los planes de pago."}{" "}
-                Hasta que MILBROTES, S.L. active sus propias cuentas de cobro, los cobros y las facturas de
-                los planes de pago los emite MERCADONET GLOBAL S.L. (NIF B98407901)
+                Los cobros y las facturas de los planes de pago los emite MILBROTES, S.L. (NIF B05772710)
               </li>
               <li>
                 La AEAT, a la que se remiten de forma continua, segura y automática los registros de
