@@ -1,13 +1,19 @@
--- 4-dic-2026 · Dos fallos de la base de datos del SIF, anteriores al canje, que se arreglan para la versión 1.3.0.
+-- 4-dic-2026 · Fallos de la base de datos del SIF, anteriores al canje, que se arreglan para la versión 1.3.0.
 --
--- 1) sif_emitir_factura: la factura rectificada tiene que estar en vigor.
---    Hasta ahora la base de datos solo comprobaba que la rectificada existiera, que fuera del mismo usuario y
---    que no estuviera «sustituida» (canje). Llamando a la RPC directamente se podía emitir una rectificativa de
---    una factura «anulada» (ya sin efectos) o de un «borrador» (sin número fiscal ni registro de alta). La app
---    ya lo impedía en TypeScript (construirBorradorRectificativa y prepararEntradaAlta: solo «emitida» o
---    «rectificada», con número fiscal); ahora lo impide también la base de datos, con el código
---    SIF_RECTIFICADA y antes de tocar la cadena y la numeración. Una factura ya rectificada se puede seguir
---    rectificando (rectificaciones por diferencias sucesivas). El resto de la función, idéntico a 20261204100000.
+-- 1) sif_emitir_factura: la rectificativa tiene que rectificar una factura en vigor y citarla en su registro.
+--    a) Hasta ahora la base de datos solo comprobaba que la rectificada existiera, que fuera del mismo usuario y
+--       que no estuviera «sustituida» (canje). Llamando a la RPC directamente se podía emitir una rectificativa
+--       de una factura «anulada» (ya sin efectos) o de un «borrador» (sin número fiscal ni registro de alta). La
+--       app ya lo impedía en TypeScript (construirBorradorRectificativa y prepararEntradaAlta: solo «emitida» o
+--       «rectificada», con número fiscal); ahora lo impide también la base de datos, con el código
+--       SIF_RECTIFICADA. Una factura ya rectificada se puede seguir rectificando (diferencias sucesivas).
+--    b) Tampoco se comprobaba que el registro citara en FacturasRectificadas la factura que Kuentas marca como
+--       rectificada: la RPC directa podía mandar a la AEAT la rectificativa de otra factura. Ahora el registro
+--       tiene que citar esa misma factura, y solo esa (NIF del emisor, número y fecha de expedición), y una
+--       rectificativa (R1-R5) tiene que decir qué factura rectifica (rectifica_invoice_id), igual que una F3
+--       dice qué simplificada sustituye. Es lo que ya hace la app (prepararEntradaAlta). En el canje,
+--       FacturasSustituidas ya se comprobaba por número y fecha; ahora también por el NIF del emisor.
+--    Todo, antes de tocar la cadena y la numeración. El resto de la función, idéntico a 20261204100000.
 --
 -- 2) sif_registrar_evento: la versión del SIF deja de ir fija («Version=1.0.0») en la huella de los eventos.
 --    La pasa el servidor en p_version, como el NIF del productor en p_productor_nif, desde la misma fuente que
@@ -38,8 +44,9 @@ END;
 $$;
 
 -- -----------------------------------------------------------------------------
--- 1. sif_emitir_factura: + la factura rectificada tiene que estar en vigor (emitida o rectificada).
---    El resto, idéntico a 20261204100000.
+-- 1. sif_emitir_factura: + la factura rectificada tiene que estar en vigor (emitida o rectificada) y el
+--    registro tiene que citarla (FacturasRectificadas); una R1-R5 dice qué factura rectifica; el canje
+--    comprueba también el NIF del emisor en FacturasSustituidas. El resto, idéntico a 20261204100000.
 -- -----------------------------------------------------------------------------
 create or replace function public.sif_emitir_factura(
   p_user_id uuid,
@@ -88,6 +95,10 @@ declare
   v_registro_id   uuid := gen_random_uuid();
   v_sust_nsf      text;
   v_sust_fecha    text;
+  v_sust_emisor   text;
+  v_rect_nsf      text;
+  v_rect_fecha    text;
+  v_rect_emisor   text;
 begin
   -- Solo el propio usuario (JWT) o el backend con service_role (auth.uid() null)
   if auth.uid() is not null and auth.uid() <> p_user_id then
@@ -134,6 +145,12 @@ begin
   end if;
   if v_invoice.rectifica_invoice_id is not null and v_tipo_factura not like 'R%' then
     raise exception 'SIF_RECTIFICATIVA: la factura referencia rectifica_invoice_id pero TipoFactura=%', v_tipo_factura;
+  end if;
+  -- Y al revés: una rectificativa dice siempre qué factura rectifica, como la F3 su simplificada (la app no
+  -- emite una R sin ella). Sin ese dato, nada comprobaría la factura que su registro cita en FacturasRectificadas.
+  if v_tipo_factura like 'R%' and v_invoice.rectifica_invoice_id is null then
+    raise exception 'SIF_RECTIFICATIVA: una rectificativa (%) tiene que indicar la factura que rectifica (falta rectifica_invoice_id)',
+      v_tipo_factura;
   end if;
   -- F3 = canje de una simplificada, y solo eso (art. 15.6 RD 1619/2012)
   if v_tipo_factura = 'F3' and v_invoice.sustituye_invoice_id is null then
@@ -185,11 +202,31 @@ begin
       raise exception 'SIF_RECTIFICATIVA: R5 solo rectifica facturas simplificadas; la rectificada es %',
         v_rectificada.tipo_factura;
     end if;
+    -- El registro tiene que citar esa misma factura, y solo esa, en FacturasRectificadas: NIF del emisor (si
+    -- falta, el XML lleva el del emisor del registro), número y fecha de expedición, lo que la identifica ante
+    -- la AEAT. Es lo que genera la app (prepararEntradaAlta); llamando a la RPC directamente, el registro podía
+    -- citar una factura distinta de la que aquí pasa a «rectificada».
+    if coalesce(case when jsonb_typeof(p_registro #> '{entrada,facturasRectificadas}') = 'array'
+                     then jsonb_array_length(p_registro #> '{entrada,facturasRectificadas}') end, 0) <> 1 then
+      raise exception 'SIF_RECTIFICADA: el registro debe identificar una única factura rectificada (FacturasRectificadas)';
+    end if;
+    v_rect_emisor := upper(btrim(coalesce(p_registro #>> '{entrada,facturasRectificadas,0,idEmisorFactura}',
+                                          v_config.nif_obligado)));
+    v_rect_nsf := p_registro #>> '{entrada,facturasRectificadas,0,numSerieFactura}';
+    v_rect_fecha := left(coalesce(p_registro #>> '{entrada,facturasRectificadas,0,fechaExpedicion}', ''), 10);
+    if v_rect_emisor is distinct from v_config.nif_obligado
+       or v_rect_nsf is distinct from v_rectificada.numero_fiscal
+       or not coalesce(v_rect_fecha in (to_char(v_rectificada.date, 'YYYY-MM-DD'),
+                                        to_char(v_rectificada.date, 'DD-MM-YYYY')), false) then
+      raise exception 'SIF_RECTIFICADA: FacturasRectificadas no coincide con la factura rectificada % de %',
+        v_rectificada.numero_fiscal, to_char(v_rectificada.date, 'DD-MM-YYYY');
+    end if;
   end if;
 
   -- Simplificada sustituida (canje): bloquear también ANTES que la cadena, del MISMO
   -- usuario, F2 emitida (ni rectificada, ni anulada, ni canjeada antes), con los mismos
-  -- importes (el canje no cambia la operación) e identificada en FacturasSustituidas.
+  -- importes (el canje no cambia la operación) e identificada en FacturasSustituidas (NIF del emisor, número
+  -- y fecha; el NIF, desde 20261204110000).
   if v_invoice.sustituye_invoice_id is not null then
     select * into v_sustituida
       from public.invoices i
@@ -223,9 +260,12 @@ begin
        or jsonb_array_length(p_registro #> '{entrada,facturasSustituidas}') <> 1 then
       raise exception 'SIF_CANJE: el registro debe identificar una única factura sustituida (FacturasSustituidas)';
     end if;
+    v_sust_emisor := upper(btrim(coalesce(p_registro #>> '{entrada,facturasSustituidas,0,idEmisorFactura}',
+                                          v_config.nif_obligado)));
     v_sust_nsf := p_registro #>> '{entrada,facturasSustituidas,0,numSerieFactura}';
     v_sust_fecha := left(coalesce(p_registro #>> '{entrada,facturasSustituidas,0,fechaExpedicion}', ''), 10);
-    if v_sust_nsf is distinct from v_sustituida.numero_fiscal
+    if v_sust_emisor is distinct from v_config.nif_obligado
+       or v_sust_nsf is distinct from v_sustituida.numero_fiscal
        or v_sust_fecha not in (to_char(v_sustituida.date, 'YYYY-MM-DD'), to_char(v_sustituida.date, 'DD-MM-YYYY')) then
       raise exception 'SIF_CANJE: FacturasSustituidas no coincide con la simplificada % de %',
         v_sustituida.numero_fiscal, to_char(v_sustituida.date, 'DD-MM-YYYY');
@@ -470,8 +510,10 @@ COMMIT;
 
 -- Comprobación (fuera de la transacción, para que el editor de Supabase la muestre): una fila con cinco «true».
 SELECT
-  (SELECT coalesce(bool_and(position('solo se rectifica una factura emitida' in prosrc) > 0), false) FROM pg_proc
-    WHERE proname = 'sif_emitir_factura' AND pronamespace = 'public'::regnamespace) AS rectificada_en_vigor,
+  (SELECT coalesce(bool_and(position('solo se rectifica una factura emitida' in prosrc) > 0
+                            AND position('FacturasRectificadas no coincide' in prosrc) > 0
+                            AND position('falta rectifica_invoice_id' in prosrc) > 0), false) FROM pg_proc
+    WHERE proname = 'sif_emitir_factura' AND pronamespace = 'public'::regnamespace) AS rectificativas,
   (SELECT coalesce(bool_and(position('SIF_CANJE' in prosrc) > 0), false) FROM pg_proc
     WHERE proname = 'sif_emitir_factura' AND pronamespace = 'public'::regnamespace) AS canje_intacto,
   (SELECT count(*) = 1 FROM pg_proc

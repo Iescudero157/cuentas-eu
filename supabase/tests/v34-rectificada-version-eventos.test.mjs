@@ -1,10 +1,13 @@
 // V34 — Dos arreglos del SIF para la 1.3.0 (migración 20261204110000) sobre PGlite (Postgres real embebido) con
 // todas las migraciones del SIF, el canje F3 incluido. Verifica en la transacción real:
-//   1. sif_emitir_factura: la rectificada tiene que estar en vigor. Llamando a la RPC directamente, una
-//      rectificativa de una factura anulada (también una simplificada, R5) o de un borrador se rechaza con
-//      SIF_RECTIFICADA sin consumir número ni tocar la cadena; la de una emitida o ya rectificada sigue saliendo;
-//      la de una simplificada canjeada conserva su mensaje; la carrera rectificativa/anulación es coherente en los
-//      dos órdenes; el orden de bloqueos y la firma de la función no cambian.
+//   1. sif_emitir_factura: la rectificada tiene que estar en vigor y el registro tiene que citarla. Llamando a la
+//      RPC directamente, una rectificativa de una factura anulada (también una simplificada, R5) o de un borrador
+//      se rechaza con SIF_RECTIFICADA sin consumir número ni tocar la cadena; la de una emitida o ya rectificada
+//      sigue saliendo; la de una simplificada canjeada conserva su mensaje; la carrera rectificativa/anulación es
+//      coherente en los dos órdenes. Un registro que cita en FacturasRectificadas otra factura (número, fecha o
+//      NIF del emisor), ninguna o más de una se rechaza con SIF_RECTIFICADA, y una R sin rectifica_invoice_id, con
+//      SIF_RECTIFICATIVA; el canje exige también el NIF del emisor en FacturasSustituidas. El orden de bloqueos y
+//      la firma de la función no cambian.
 //   2. sif_registrar_evento: la versión del SIF entra en la huella del evento (p_version) y se guarda en
 //      datos.versionSif. Las llamadas de main (cuatro parámetros con nombre, sin p_version) siguen funcionando,
 //      con 1.2.0; las del código nuevo pasan VERSION_SIF; una versión vacía o mal formada se rechaza
@@ -154,7 +157,7 @@ await expectOk(db, 're-aplica m19 (idempotente)', SQL_MIGRACION)
   const r = await db.query(SQL_MIGRACION.slice(SQL_MIGRACION.lastIndexOf('COMMIT;') + 'COMMIT;'.length))
   const fila = r.rows[0] ?? {}
   check('comprobación del final del SQL: una fila con cinco «true»',
-    r.rows.length === 1 && ['rectificada_en_vigor', 'canje_intacto', 'una_funcion_de_eventos', 'version_en_eventos', 'permisos_eventos']
+    r.rows.length === 1 && ['rectificativas', 'canje_intacto', 'una_funcion_de_eventos', 'version_en_eventos', 'permisos_eventos']
       .every((k) => fila[k] === true), JSON.stringify(r.rows))
 }
 {
@@ -172,9 +175,12 @@ await expectOk(db, 're-aplica m19 (idempotente)', SQL_MIGRACION)
   const posRect = src.indexOf('i.id = v_invoice.rectifica_invoice_id and i.user_id = p_user_id')
   const posCadena = src.indexOf(CADENA_LOCK)
   const posCheck = src.indexOf('solo se rectifica una factura emitida')
-  check('orden de bloqueos intacto: rectificada (FOR UPDATE) → comprobación nueva → sif_cadena',
-    posRect > 0 && src.slice(posRect, posRect + 200).includes('for update') && posCheck > posRect && posCadena > posCheck,
-    `posRect=${posRect} posCheck=${posCheck} posCadena=${posCadena}`)
+  const posRegistro = src.indexOf('FacturasRectificadas no coincide')
+  const posSinEnlace = src.indexOf('falta rectifica_invoice_id')
+  check('orden de bloqueos intacto: rectificada (FOR UPDATE) → comprobaciones nuevas → sif_cadena',
+    posRect > 0 && src.slice(posRect, posRect + 200).includes('for update') && posCheck > posRect &&
+      posRegistro > posCheck && posSinEnlace > 0 && posCadena > posRegistro && posCadena > posSinEnlace,
+    `posRect=${posRect} posCheck=${posCheck} posRegistro=${posRegistro} posSinEnlace=${posSinEnlace} posCadena=${posCadena}`)
 }
 
 // ---------- 3. Utilidades de emisión (mismo camino que lib/verifactu/emision.ts) ----------
@@ -220,18 +226,21 @@ const rectificativa = (n, rectificadaId, f = {}) => insertar(n, {
 
 /**
  * Dry-run en TS + RPC sif_emitir_factura, como lib/verifactu/emision.ts. `rectificadaForzada` sustituye a la
- * fila de la rectificada al preparar el registro: así se fabrica la llamada directa a la RPC que la app no hace.
+ * fila de la rectificada al preparar el registro, y `retocar` cambia el registro después del dry-run: así se
+ * fabrica la llamada directa a la RPC que la app no hace.
  */
-async function emitir(invoiceId, { rectificadaForzada, sustituida = null } = {}) {
+async function emitir(invoiceId, { rectificadaForzada, sustituida = null, retocar } = {}) {
   const inv = await fila(invoiceId)
   const rectificada = rectificadaForzada !== undefined
     ? rectificadaForzada
     : inv.rectifica_invoice_id ? await fila(inv.rectifica_invoice_id) : null
   const entrada = prepararEntradaAlta(inv, CONFIG, { hoy: '2026-12-31' }, rectificada, sustituida)
   const dry = validarEmision(entrada, SI)
+  const enviada = structuredClone(entrada)
+  if (retocar) retocar(enviada)
   const r = await db.query(
     'select * from public.sif_emitir_factura($1, $2, $3, $4, $5, $6)',
-    [A, invoiceId, JSON.stringify({ entrada, sistemaInformatico: SI }), Number(dry.cuotaTotal), Number(dry.importeTotal), null]
+    [A, invoiceId, JSON.stringify({ entrada: enviada, sistemaInformatico: SI }), Number(dry.cuotaTotal), Number(dry.importeTotal), null]
   )
   return r.rows[0]
 }
@@ -257,7 +266,7 @@ async function rechazada(name, rectId, needle, opciones = {}) {
   await expectErr(name, () => emitir(rectId, opciones), needle)
   const despues = await huellaDelEstado()
   const filaDespues = await fila(rectId)
-  check(`  sin número ni registro: cadena, cola y series intactas; la rectificativa sigue en borrador`,
+  check(`  sin número ni registro: cadena, cola y series intactas; la factura sigue en borrador`,
     antes === despues && filaDespues.verifactu_estado === 'borrador' && filaDespues.numero_fiscal === null &&
       filaAntes.verifactu_estado === 'borrador',
     `${antes} → ${despues}`)
@@ -357,6 +366,81 @@ try {
   const RG2 = await rectificativa(43, G2)
   await rechazada('orden 2: rectificar después la anulada → SIF_RECTIFICADA', RG2, 'SIF_RECTIFICADA')
   await db.query('delete from invoices where id = $1', [RG2])
+}
+
+// ---------- 8 bis. El registro cita la factura que se rectifica (FacturasRectificadas) ----------
+{
+  const H1 = await insertar(50, { subtotal: 100, iva: 21, total: 121 })
+  const H2 = await insertar(51, { subtotal: 100, iva: 21, total: 121 })
+  await emitir(H1)
+  await emitir(H2)
+  const h1 = await fila(H1)
+  const h2 = await fila(H2)
+  const OTRO_NIF = 'B00000000'  // un emisor que no es el obligado A
+  const citaDeH2 = () => ({ idEmisorFactura: NIF_A, numSerieFactura: h2.numero_fiscal, fechaExpedicion: h2.date })
+
+  const RH = await rectificativa(52, H1)
+  await rechazada('el registro cita OTRA factura (rectifica H1, cita H2) → SIF_RECTIFICADA', RH,
+    'FacturasRectificadas no coincide', { rectificadaForzada: h2 })
+  await rechazada('el registro cita H1 con otra fecha de expedición → SIF_RECTIFICADA', RH,
+    'FacturasRectificadas no coincide', { rectificadaForzada: { ...h1, date: '2026-12-03' } })
+  await rechazada('el registro cita H1 con el NIF de otro emisor → SIF_RECTIFICADA', RH,
+    'FacturasRectificadas no coincide', { retocar: (e) => { e.facturasRectificadas[0].idEmisorFactura = OTRO_NIF } })
+  await rechazada('registro sin FacturasRectificadas → SIF_RECTIFICADA', RH,
+    'una única factura rectificada', { retocar: (e) => { delete e.facturasRectificadas } })
+  await rechazada('registro con FacturasRectificadas vacío → SIF_RECTIFICADA', RH,
+    'una única factura rectificada', { retocar: (e) => { e.facturasRectificadas = [] } })
+  await rechazada('el registro cita H1 y además H2 → SIF_RECTIFICADA', RH,
+    'una única factura rectificada', { retocar: (e) => { e.facturasRectificadas.push(citaDeH2()) } })
+  await rechazada('FacturasRectificadas que no es una lista → SIF_RECTIFICADA', RH,
+    'una única factura rectificada', { retocar: (e) => { e.facturasRectificadas = e.facturasRectificadas[0] } })
+  check('  H1 y H2 siguen «emitida»',
+    (await fila(H1)).verifactu_estado === 'emitida' && (await fila(H2)).verifactu_estado === 'emitida')
+
+  // La misma factura escrita de otra forma que el XML acepta: sin NIF del citado (el XML pone el del emisor del
+  // registro) y fecha dd-mm-aaaa; o el NIF en minúsculas y con espacios (el XML lo normaliza).
+  try {
+    const r = await emitir(RH, { retocar: (e) => {
+      delete e.facturasRectificadas[0].idEmisorFactura
+      e.facturasRectificadas[0].fechaExpedicion = '02-12-2026'
+    } })
+    check('cita H1 sin NIF y con la fecha en dd-mm-aaaa: sale y H1 pasa a «rectificada»',
+      /^R-2026-\d{6}$/.test(r.num_serie_factura) && (await fila(H1)).verifactu_estado === 'rectificada', r.num_serie_factura)
+  } catch (e) { ko('cita H1 sin NIF y con la fecha en dd-mm-aaaa', e.message) }
+  const RH2 = await rectificativa(53, H1, { subtotal: -5, iva: -1.05, total: -6.05,
+    items: [{ description: 'Segunda rectificación', quantity: 1, unitPrice: -5, total: -5 }] })
+  try {
+    const r = await emitir(RH2, { retocar: (e) => { e.facturasRectificadas[0].idEmisorFactura = ` ${NIF_A.toLowerCase()} ` } })
+    check('cita H1 con el NIF en minúsculas y con espacios: sale', /^R-2026-\d{6}$/.test(r.num_serie_factura), r.num_serie_factura)
+  } catch (e) { ko('cita H1 con el NIF en minúsculas y con espacios', e.message) }
+
+  // Una rectificativa (R1-R5) dice qué factura rectifica: sin rectifica_invoice_id, nada comprobaría la que cita.
+  const SUELTA = await insertar(54, {})
+  await rechazada('una R1 sin rectifica_invoice_id que cita H2 en su registro → SIF_RECTIFICATIVA', SUELTA,
+    'falta rectifica_invoice_id', { retocar: (e) => {
+      e.tipoFactura = 'R1'
+      e.tipoRectificativa = 'I'
+      e.facturasRectificadas = [citaDeH2()]
+    } })
+  check('  H2 sigue «emitida»', (await fila(H2)).verifactu_estado === 'emitida')
+  await db.query('delete from invoices where id = $1', [SUELTA])
+
+  // Canje: FacturasSustituidas tiene que llevar también el NIF del emisor (antes, solo número y fecha).
+  const S3 = await simplificada(55)
+  await emitir(S3)
+  const borrador = construirBorradorCanje({ ...(await fila(S3)), verifactu_estado: 'emitida' }, DATOS_CLIENTE, HOY)
+  const resto = { ...borrador }
+  delete resto.client_id
+  const F3B = await insertar(56, resto)
+  await rechazada('canje cuyo registro cita la simplificada con el NIF de otro emisor → SIF_CANJE', F3B,
+    'FacturasSustituidas no coincide',
+    { sustituida: await fila(S3), retocar: (e) => { e.facturasSustituidas[0].idEmisorFactura = OTRO_NIF } })
+  check('  la simplificada sigue «emitida»', (await fila(S3)).verifactu_estado === 'emitida')
+  try {
+    const r = await emitir(F3B, { sustituida: await fila(S3) })
+    check('el mismo canje con el registro bien: sale la F3 y la simplificada queda «sustituida»',
+      r.tipo_factura === 'F3' && (await fila(S3)).verifactu_estado === 'sustituida', r.tipo_factura)
+  } catch (e) { ko('el mismo canje con el registro bien', e.message) }
 }
 
 // ---------- 9. Cadena de registros: íntegra (sif_detectar_anomalias no cambia) ----------

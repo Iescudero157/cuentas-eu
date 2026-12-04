@@ -62,7 +62,8 @@ Las notas de la simplificada no se copian (llevan marcas internas del TPV).
 - `invoices_fiscal_guard`: emitida → sustituida solo para una F2 con sustituta en vigor del mismo usuario;
   sustituida → emitida solo si ya no la hay; `sustituye_invoice_id` inmutable una vez emitida.
 - `sif_emitir_factura`: errores `SIF_CANJE`, `SIF_CANJE_IMPORTES` y `SIF_SUSTITUIDA`; una simplificada
-  sustituida no se rectifica (se rectifica la completa).
+  sustituida no se rectifica (se rectifica la completa). Desde `20261204110000`, `FacturasSustituidas` se
+  comprueba también por el NIF del emisor, no solo por número y fecha.
 - Misma firma de las funciones que antes: el código de `main` funciona igual con la migración aplicada
   (la batería `v28-cumplimiento` da 89/89 con ella encima). Sin la migración, el canje responde 503
   `canje_no_disponible` y lo demás funciona igual.
