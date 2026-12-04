@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { cerrarSesion, escucharSesion } from "@/lib/auth/sesion-navegador";
 import { planEfectivo, type Plan } from "@/lib/plan";
 import type { User, Session } from "@supabase/supabase-js";
 
@@ -117,33 +118,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     initAuth();
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (event, newSession) => {
+    // El aviso de cambio de sesión no puede esperar a Supabase (ni al perfil): la librería lo ejecuta con su candado
+    // cogido y se quedaría colgada la pestaña entera. escucharSesion pide el perfil después, fuera del aviso.
+    const dejarDeEscuchar = escucharSesion(
+      supabase,
+      (newSession) => {
         setSession(newSession);
         setUser(newSession?.user ?? null);
-
-        if (newSession?.user) {
-          await fetchProfile(newSession.user.id);
-        } else {
-          setProfile(null);
-        }
-
-        if (event === "SIGNED_OUT") {
-          setProfile(null);
-        }
-      }
+        if (!newSession?.user) setProfile(null);
+      },
+      fetchProfile
     );
 
     return () => {
       clearTimeout(safetyTimer);
-      subscription.unsubscribe();
+      dejarDeEscuchar();
     };
   // supabase is stable (useRef) — only fetchProfile matters for re-runs
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fetchProfile]);
 
   const signOut = useCallback(async () => {
-    await supabase.auth.signOut();
+    // signOut con plazo: si Supabase no contesta, cerrarSesion quita a mano la sesión de este navegador.
+    await cerrarSesion(supabase);
     // Clear demo cookie
     document.cookie = "kuentas_demo=; path=/; max-age=0";
     window.location.href = "/";
