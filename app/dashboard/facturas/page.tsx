@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Plus, FileText, CheckCircle, Mail, Download, MoreHorizontal, Clock, AlertTriangle, ChevronDown, X, CalendarCheck, FilePenLine, Ban, Loader2 } from "lucide-react";
+import { Plus, FileText, CheckCircle, Mail, Download, MoreHorizontal, Clock, AlertTriangle, ChevronDown, X, CalendarCheck, FilePenLine, Ban, Loader2, UserCheck } from "lucide-react";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { useState, useCallback, useEffect, useRef, type MouseEvent } from "react";
 import dynamic from "next/dynamic";
@@ -10,7 +10,8 @@ import { useAuth } from "@/lib/hooks/useAuth";
 import type { Invoice, PaymentMethod } from "@/lib/types";
 import PlanLimitBanner from "@/components/PlanLimitBanner";
 import BorradoresIaAviso from "@/components/BorradoresIaAviso";
-import { TIPOS_RECTIFICATIVA } from "@/lib/verifactu/factura-fiscal";
+import { TIPOS_RECTIFICATIVA, situacionNifCliente } from "@/lib/verifactu/factura-fiscal";
+import { useClients } from "@/lib/hooks/useClients";
 
 /** Longitud máxima del motivo de una rectificativa (la misma que valida el servidor). */
 const MAX_MOTIVO = 300;
@@ -107,9 +108,10 @@ function downloadFile(content: string, filename: string, mime: string) {
 
 export default function FacturasPage() {
   const {
-    invoices, loading, error: invoiceError, updateInvoiceStatus, rectificarInvoice, anularInvoice,
+    invoices, loading, error: invoiceError, updateInvoiceStatus, rectificarInvoice, anularInvoice, canjearInvoice,
   } = useInvoices();
   const { isDemo, profile } = useAuth();
+  const { clients } = useClients();
   const [markingId, setMarkingId] = useState<string | null>(null);
   const [monthlyInvoiceCount, setMonthlyInvoiceCount] = useState(0);
   const [showLimitModal, setShowLimitModal] = useState(false);
@@ -152,26 +154,38 @@ export default function FacturasPage() {
   const [anularLoading, setAnularLoading] = useState(false);
   const [anularError, setAnularError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
+  // Canje de una simplificada por una factura completa (art. 15.6 RD 1619/2012; F3 en VERI*FACTU)
+  const [canjeModal, setCanjeModal] = useState<Invoice | null>(null);
+  const [canjeClienteId, setCanjeClienteId] = useState("");
+  const [canjeNombre, setCanjeNombre] = useState("");
+  const [canjeNif, setCanjeNif] = useState("");
+  const [canjeDomicilio, setCanjeDomicilio] = useState("");
+  const [canjeEmail, setCanjeEmail] = useState("");
+  const [canjeLoading, setCanjeLoading] = useState(false);
+  const [canjeError, setCanjeError] = useState<string | null>(null);
 
   // Una factura anulada no tiene efectos: no cuenta en los totales ni se
-  // exporta a contabilidad. Las rectificativas sí cuentan, con su signo.
-  const vigentes = invoices.filter((i) => i.verifactuEstado !== "anulada");
+  // exporta a contabilidad. Las rectificativas sí cuentan, con su signo. Una
+  // simplificada canjeada («sustituida») tampoco cuenta: la operación está en
+  // su factura completa (F3), que es más reciente y siempre está en la lista.
+  const vigentes = invoices.filter((i) => i.verifactuEstado !== "anulada" && i.verifactuEstado !== "sustituida");
   const totalFacturado = vigentes.reduce((s, i) => s + i.total, 0);
   const pendiente = vigentes.filter((i) => i.status === "pendiente").reduce((s, i) => s + i.total, 0);
   const cobrado = vigentes.filter((i) => i.status === "cobrada").reduce((s, i) => s + i.total, 0);
   const vencidas = vigentes.filter((i) => i.status === "vencida").length;
 
-  // Las anuladas solo se listan en «Todas»: ya no tienen estado de cobro.
+  // Las anuladas y las simplificadas sustituidas solo se listan en «Todas»: su
+  // cobro ya no se gestiona en ellas.
   const filtered = filter === "all" ? invoices : vigentes.filter((i) => i.status === filter);
 
   useEffect(() => {
     if (!invoices.length || profile?.plan !== "gratis") return;
     const now = new Date();
     const thisMonth = now.getFullYear() * 100 + now.getMonth();
-    // Las rectificativas no consumen cupo del plan (igual que en el servidor).
+    // Las rectificativas y las facturas de un canje (F3) no consumen cupo del plan (igual que en el servidor).
     const count = invoices.filter(inv => {
       const d = new Date(inv.date);
-      return !inv.rectificaInvoiceId && d.getFullYear() * 100 + d.getMonth() === thisMonth;
+      return !inv.rectificaInvoiceId && inv.tipoFactura !== "F3" && d.getFullYear() * 100 + d.getMonth() === thisMonth;
     }).length;
     setMonthlyInvoiceCount(count);
   }, [invoices, profile?.plan]);
@@ -293,6 +307,56 @@ export default function FacturasPage() {
     cerrarMenu();
   }, [cerrarMenu]);
 
+  const abrirCanje = useCallback((inv: Invoice) => {
+    setCanjeClienteId("");
+    setCanjeNombre("");
+    setCanjeNif("");
+    setCanjeDomicilio("");
+    setCanjeEmail("");
+    setCanjeError(null);
+    setCanjeModal(inv);
+    cerrarMenu();
+  }, [cerrarMenu]);
+
+  // Rellena el formulario del canje con un cliente guardado (se puede corregir después).
+  const elegirClienteCanje = useCallback((id: string) => {
+    setCanjeClienteId(id);
+    const c = clients.find((x) => x.id === id);
+    if (c) {
+      setCanjeNombre(c.name ?? "");
+      setCanjeNif(c.nif ?? "");
+      setCanjeDomicilio(c.address ?? "");
+      setCanjeEmail(c.email ?? "");
+    }
+  }, [clients]);
+
+  const canjeNifSituacion = canjeNif.trim() ? situacionNifCliente(canjeNif) : null;
+  const canjeListo =
+    canjeNombre.trim().length >= 2 && canjeNifSituacion === "valido" && canjeDomicilio.trim().length >= 5;
+
+  const handleEmitirCanje = useCallback(async () => {
+    if (!canjeModal) return;
+    setCanjeLoading(true);
+    setCanjeError(null);
+    const res = await canjearInvoice(canjeModal.id, {
+      nombre: canjeNombre.trim(),
+      nif: canjeNif.trim(),
+      domicilio: canjeDomicilio.trim(),
+      email: canjeEmail.trim() || undefined,
+      clientId: canjeClienteId || undefined,
+    });
+    setCanjeLoading(false);
+    if (!res.ok) {
+      setCanjeError(res.error ?? "No se pudo emitir la factura completa");
+      return;
+    }
+    setAviso(
+      `Factura ${res.numero ?? ""} emitida a nombre de ${canjeNombre.trim()}. Sustituye a la simplificada ` +
+        `${canjeModal.number}, que queda como sustituida y deja de contar en los totales.`
+    );
+    setCanjeModal(null);
+  }, [canjeModal, canjeNombre, canjeNif, canjeDomicilio, canjeEmail, canjeClienteId, canjearInvoice]);
+
   // Importes que siguen vigentes de la factura que se rectifica: los suyos más
   // las rectificativas ya emitidas sobre ella (el servidor hace la misma cuenta).
   const rectPrevias = rectModal
@@ -353,9 +417,16 @@ export default function FacturasPage() {
       setAnularError(res.error ?? "No se pudo anular la factura");
       return;
     }
-    setAviso(`Factura ${anularModal.number} anulada. Su registro de anulación queda en cola para la AEAT.`);
+    // Anular la factura completa de un canje deja sin efecto el canje: la simplificada vuelve a estar en vigor.
+    const simplificada = anularModal.sustituyeInvoiceId
+      ? invoices.find((i) => i.id === anularModal.sustituyeInvoiceId)
+      : undefined;
+    setAviso(
+      `Factura ${anularModal.number} anulada. Su registro de anulación queda en cola para la AEAT.` +
+        (simplificada ? ` La simplificada ${simplificada.number} vuelve a estar en vigor.` : "")
+    );
     setAnularModal(null);
-  }, [anularModal, anularInvoice]);
+  }, [anularModal, anularInvoice, invoices]);
 
   // Issuer profile (simple fallback)
   const issuer = { name: "Tu empresa", nif: "", address: "" };
@@ -522,13 +593,20 @@ export default function FacturasPage() {
                   const rectificada = inv.rectificaInvoiceId
                     ? invoices.find((i) => i.id === inv.rectificaInvoiceId)
                     : undefined;
+                  // Canje (F3): la simplificada a la que sustituye, o la factura completa que sustituye a esta
+                  const simplificadaSustituida = inv.sustituyeInvoiceId
+                    ? invoices.find((i) => i.id === inv.sustituyeInvoiceId)
+                    : undefined;
+                  const facturaSustituta = inv.verifactuEstado === "sustituida"
+                    ? invoices.find((i) => i.sustituyeInvoiceId === inv.id && i.verifactuEstado !== "anulada")
+                    : undefined;
                   return (
                     <tr key={inv.id} className="hover:bg-brand-gray/30 transition">
                       <td className="px-5 py-4">
                         <div className="flex items-center gap-x-2 gap-y-1 flex-wrap">
                           <FileText className="w-4 h-4 text-brand-muted flex-shrink-0" />
                           <span className="font-medium text-brand-blue whitespace-nowrap">{inv.number}</span>
-                          {(inv.verifactuEstado === "emitida" || inv.verifactuEstado === "rectificada") && (
+                          {(inv.verifactuEstado === "emitida" || inv.verifactuEstado === "rectificada" || inv.verifactuEstado === "sustituida") && (
                             <span
                               title="Factura emitida bajo VERI*FACTU: su contenido es inmutable (art. 8.2 RD 1007/2023). Para corregirla, emite una rectificativa o anúlala."
                               className="text-[10px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded bg-brand-blue/10 text-brand-blue whitespace-nowrap"
@@ -568,9 +646,31 @@ export default function FacturasPage() {
                               Rectificada
                             </span>
                           )}
+                          {inv.tipoFactura === "F3" && (
+                            <span
+                              title="Factura completa expedida en sustitución de una factura simplificada (canje, art. 15.6 RD 1619/2012; tipo F3 en VERI*FACTU)."
+                              className="text-[10px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded bg-brand-blue/10 text-brand-blue whitespace-nowrap"
+                            >
+                              Canje
+                            </span>
+                          )}
+                          {inv.verifactuEstado === "sustituida" && (
+                            <span
+                              title="Factura simplificada canjeada por una factura completa a nombre del cliente (art. 15.6 RD 1619/2012). No cuenta en los totales: la operación está en la factura completa."
+                              className="text-[10px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded bg-brand-gray text-brand-muted whitespace-nowrap"
+                            >
+                              Sustituida
+                            </span>
+                          )}
                         </div>
                         {rectificada && (
                           <p className="text-[11px] text-brand-muted mt-0.5 ml-6">Rectifica a {rectificada.number}</p>
+                        )}
+                        {simplificadaSustituida && (
+                          <p className="text-[11px] text-brand-muted mt-0.5 ml-6">Sustituye a {simplificadaSustituida.number}</p>
+                        )}
+                        {facturaSustituta && (
+                          <p className="text-[11px] text-brand-muted mt-0.5 ml-6">Sustituida por {facturaSustituta.number}</p>
                         )}
                       </td>
                       <td className="px-5 py-4">
@@ -696,6 +796,20 @@ export default function FacturasPage() {
                   Emitir rectificativa
                 </button>
               )}
+              {inv.verifactuEstado === "sustituida" && (
+                <p className="px-4 py-2 text-[11px] leading-snug text-brand-muted border-b border-brand-border/50">
+                  Simplificada canjeada por una factura completa: el cobro y las correcciones van en esa factura.
+                </p>
+              )}
+              {inv.verifactuEstado === "emitida" && inv.tipoFactura === "F2" && (
+                <button
+                  onClick={() => abrirCanje(inv)}
+                  className="w-full text-left px-4 py-2 text-sm hover:bg-brand-gray transition flex items-center gap-2 text-brand-text"
+                >
+                  <UserCheck className="w-4 h-4 text-brand-muted flex-shrink-0" />
+                  Factura completa a nombre del cliente
+                </button>
+              )}
               {inv.verifactuEstado === "emitida" && (
                 <button
                   onClick={() => abrirAnulacion(inv)}
@@ -712,7 +826,7 @@ export default function FacturasPage() {
                 issuerAddress={issuer.address}
                 compact
               />
-              {inv.verifactuEstado !== "anulada" && inv.status !== "cobrada" && (
+              {inv.verifactuEstado !== "anulada" && inv.verifactuEstado !== "sustituida" && inv.status !== "cobrada" && (
                 <button
                   onClick={() => handleMarkCobradaClick(inv)}
                   className="w-full text-left px-4 py-2 text-sm hover:bg-brand-gray transition text-brand-success"
@@ -720,7 +834,7 @@ export default function FacturasPage() {
                   Marcar cobrada
                 </button>
               )}
-              {inv.verifactuEstado !== "anulada" && inv.status !== "pendiente" && (
+              {inv.verifactuEstado !== "anulada" && inv.verifactuEstado !== "sustituida" && inv.status !== "pendiente" && (
                 <button
                   onClick={() => handleMarkPendiente(inv)}
                   className="w-full text-left px-4 py-2 text-sm hover:bg-brand-gray transition text-brand-muted"
@@ -728,7 +842,7 @@ export default function FacturasPage() {
                   Marcar pendiente
                 </button>
               )}
-              {inv.verifactuEstado !== "anulada" && inv.status !== "vencida" && (
+              {inv.verifactuEstado !== "anulada" && inv.verifactuEstado !== "sustituida" && inv.status !== "vencida" && (
                 <button
                   onClick={async () => {
                     await updateInvoiceStatus(inv.id, "vencida");
@@ -1013,6 +1127,130 @@ export default function FacturasPage() {
         </div>
       )}
 
+      {/* ── Canje de simplificada por factura completa (art. 15.6 RD 1619/2012) ── */}
+      {canjeModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg p-6 space-y-4 max-h-[92vh] overflow-y-auto">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <UserCheck className="w-5 h-5 text-brand-blue" />
+                <h3 className="font-semibold text-brand-text">Factura completa a nombre del cliente</h3>
+              </div>
+              <button onClick={() => setCanjeModal(null)} className="text-brand-muted hover:text-brand-text" aria-label="Cerrar">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="bg-brand-gray rounded-xl p-4 text-sm">
+              <p className="font-medium text-brand-text">
+                Simplificada {canjeModal.number} · {formatDate(canjeModal.date)}
+              </p>
+              <p className="text-xs text-brand-muted mt-2">
+                Base {formatCurrency(canjeModal.subtotal)} ·{" "}
+                {canjeModal.operacionExenta ? "IVA exento" : `IVA ${canjeModal.ivaRate} %: ${formatCurrency(canjeModal.iva)}`}
+                {canjeModal.irpfRate > 0 && ` · IRPF ${canjeModal.irpfRate} %: -${formatCurrency(canjeModal.irpf)}`} ·{" "}
+                Total {formatCurrency(canjeModal.total)}
+              </p>
+            </div>
+
+            <p className="text-xs text-brand-muted leading-relaxed">
+              Se emite una factura completa nueva, con fecha de hoy y numeración de la serie ordinaria, con los mismos
+              conceptos e importes y los datos del cliente. No es una rectificativa (art. 15.6 RD 1619/2012): en
+              VERI*FACTU se registra como F3, «en sustitución de facturas simplificadas», e identifica a la{" "}
+              {canjeModal.number}. La simplificada no se modifica: queda como sustituida y deja de contar en los
+              totales.
+            </p>
+
+            {clients.length > 0 && (
+              <div>
+                <label className="block text-sm font-medium text-brand-text mb-1">Cliente guardado (opcional)</label>
+                <select
+                  value={canjeClienteId}
+                  onChange={(e) => elegirClienteCanje(e.target.value)}
+                  className="w-full px-3 py-2.5 border border-brand-border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue/20 focus:border-brand-blue"
+                >
+                  <option value="">Escribir los datos a mano…</option>
+                  {clients.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}{c.nif ? ` · ${c.nif}` : ""}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            <div className="space-y-3">
+              <div>
+                <label className="block text-sm font-medium text-brand-text mb-1">Nombre o razón social</label>
+                <input
+                  value={canjeNombre}
+                  onChange={(e) => setCanjeNombre(e.target.value)}
+                  maxLength={120}
+                  className="w-full px-3 py-2.5 border border-brand-border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue/20 focus:border-brand-blue"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-brand-text mb-1">NIF</label>
+                <input
+                  value={canjeNif}
+                  onChange={(e) => setCanjeNif(e.target.value)}
+                  maxLength={20}
+                  className="w-full px-3 py-2.5 border border-brand-border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue/20 focus:border-brand-blue"
+                />
+                {canjeNifSituacion === "invalido" && (
+                  <p className="text-xs text-brand-danger mt-1">
+                    No es un NIF español válido. Kuentas todavía no admite documentos extranjeros (NIF-IVA, pasaporte…).
+                  </p>
+                )}
+                {canjeNifSituacion === "valido" && <p className="text-xs text-brand-success mt-1">NIF válido.</p>}
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-brand-text mb-1">Domicilio</label>
+                <input
+                  value={canjeDomicilio}
+                  onChange={(e) => setCanjeDomicilio(e.target.value)}
+                  maxLength={300}
+                  placeholder="Calle, número, código postal y localidad"
+                  className="w-full px-3 py-2.5 border border-brand-border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue/20 focus:border-brand-blue"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-brand-text mb-1">Correo (opcional)</label>
+                <input
+                  type="email"
+                  value={canjeEmail}
+                  onChange={(e) => setCanjeEmail(e.target.value)}
+                  className="w-full px-3 py-2.5 border border-brand-border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue/20 focus:border-brand-blue"
+                />
+              </div>
+            </div>
+
+            {canjeError && (
+              <div className="bg-brand-danger/10 border border-brand-danger/30 text-brand-danger rounded-xl px-3 py-2 text-xs font-medium">
+                {canjeError}
+              </div>
+            )}
+
+            <div className="flex gap-3 pt-1">
+              <button
+                onClick={handleEmitirCanje}
+                disabled={!canjeListo || canjeLoading}
+                className="flex-1 bg-brand-blue text-white font-semibold py-2.5 rounded-xl hover:opacity-90 transition disabled:opacity-60 flex items-center justify-center gap-2 text-sm"
+              >
+                {canjeLoading && <Loader2 className="w-4 h-4 animate-spin" />}
+                {canjeLoading ? "Emitiendo…" : "Emitir factura completa"}
+              </button>
+              <button
+                onClick={() => setCanjeModal(null)}
+                className="px-4 py-2.5 rounded-xl border border-brand-border text-brand-muted hover:bg-brand-gray text-sm transition"
+              >
+                Cancelar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* ── Anulación (art. 11 RD 1007/2023) ───────────────────────────────── */}
       {anularModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40">
@@ -1045,6 +1283,13 @@ export default function FacturasPage() {
                 Si la operación es real y lo que hay que corregir es el importe, el IVA o los datos, lo que procede
                 es una <strong>factura rectificativa</strong>, no la anulación.
               </p>
+              {anularModal.sustituyeInvoiceId && (
+                <p>
+                  Es la factura completa de un canje: al anularla, el canje queda sin efecto y la simplificada{" "}
+                  {invoices.find((i) => i.id === anularModal.sustituyeInvoiceId)?.number ?? "sustituida"} vuelve a estar
+                  en vigor (se puede volver a canjear con los datos correctos).
+                </p>
+              )}
               <p className="text-brand-danger font-medium">Anular no se puede deshacer.</p>
             </div>
 

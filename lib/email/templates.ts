@@ -84,6 +84,10 @@ export interface InvoiceEmailData {
   documento?: string;
   /** Mención de exención del IVA (la misma que lleva el PDF). */
   mencionExencion?: string | null;
+  /** Canje de simplificada: frase que identifica la factura simplificada sustituida. */
+  sustituye?: string | null;
+  /** La factura ya consta cobrada: no se indica vencimiento de pago. */
+  pagada?: boolean;
 }
 
 function formatEur(n: number) {
@@ -132,7 +136,8 @@ export function invoiceEmailTemplate(data: InvoiceEmailData) {
     <p style="margin:0 0 8px;font-size:15px;color:#444;">Hola <strong>${escapeHtml(data.clientName)}</strong>,</p>
     <p style="margin:0 0 24px;font-size:15px;color:#444;line-height:1.7;">
       Te enviamos la ${escapeHtml(documento)} <strong>${escapeHtml(data.invoiceNumber)}</strong> con fecha ${escapeHtml(data.invoiceDate)}.<br>
-      El vencimiento para el pago es el <strong>${data.dueDate}</strong>.
+      ${data.sustituye ? `${escapeHtml(data.sustituye)}<br>
+      ` : ""}${data.pagada ? "Consta como pagada." : `El vencimiento para el pago es el <strong>${escapeHtml(data.dueDate)}</strong>.`}
     </p>
     <table width="100%" cellpadding="0" cellspacing="0" style="border-top:2px solid #2A5AAE;margin-bottom:16px;">
       <thead>

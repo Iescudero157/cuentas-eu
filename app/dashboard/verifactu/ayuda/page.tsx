@@ -305,6 +305,28 @@ const FAQ: { pregunta: string; respuesta: React.ReactNode }[] = [
     ),
   },
   {
+    pregunta: "Un cliente me pide factura completa de una simplificada, ¿qué hago?",
+    respuesta: (
+      <>
+        <p>
+          En <strong>Facturas</strong>, abre el menú de la simplificada y elige{" "}
+          <strong>Factura completa a nombre del cliente</strong>. Escribe su nombre o
+          razón social, su NIF español y su domicilio, o elígelo de tus clientes.
+          Kuentas emite una factura completa en la serie F, con los mismos conceptos e
+          importes, que dice a qué simplificada sustituye. No es una rectificativa
+          (art. 15.6 RD 1619/2012): la AEAT la recibe como factura en sustitución de
+          simplificadas (tipo F3).
+        </p>
+        <p>
+          La simplificada no se modifica: queda como <strong>sustituida</strong> y deja
+          de contar en los totales, para que la venta no se sume dos veces. Si te
+          equivocas en los datos, anula la factura completa: la simplificada vuelve a
+          estar en vigor y puedes canjearla otra vez.
+        </p>
+      </>
+    ),
+  },
+  {
     pregunta: "¿Qué certificado digital necesito?",
     respuesta: (
       <p>

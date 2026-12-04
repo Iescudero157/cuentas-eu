@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { generateInvoicePDFBuffer } from "@/lib/pdf/invoice-pdf-server";
-import { invoicePDFDataFromRow, rectificadaParaPDF } from "@/lib/pdf/invoice-pdf-data";
+import { canjeParaPDF, invoicePDFDataFromRow, rectificadaParaPDF } from "@/lib/pdf/invoice-pdf-data";
 import { pieFacturaDelPlan } from "@/lib/plan";
 import { bloqueQRParaInvoice } from "@/lib/verifactu/qr-factura";
 import { ErrorQR } from "@/lib/verifactu/qr";
@@ -50,8 +50,10 @@ export async function GET(
     const verifactu = await bloqueQRParaInvoice(supabase, user.id, invoice);
     // Rectificativa: número y fecha de la factura rectificada (art. 15.4 RD 1619/2012)
     const rectificada = await rectificadaParaPDF(supabase, user.id, invoice);
+    // Canje de simplificada: a qué factura sustituye o por cuál se canjeó (art. 15.6 RD 1619/2012)
+    const canje = await canjeParaPDF(supabase, user.id, invoice);
     const pdfBuffer = await generateInvoicePDFBuffer(
-      invoicePDFDataFromRow(invoice, profile, verifactu, rectificada, pieFacturaDelPlan(profile))
+      invoicePDFDataFromRow(invoice, profile, verifactu, rectificada, pieFacturaDelPlan(profile), canje)
     );
     return new NextResponse(new Uint8Array(pdfBuffer), {
       status: 200,

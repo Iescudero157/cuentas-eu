@@ -16,7 +16,7 @@ import {
 } from './qr.ts'
 
 /** Estados fiscales de `invoices` que llevan QR (existe registro de alta). */
-const ESTADOS_CON_QR = new Set(['emitida', 'rectificada', 'anulada'])
+const ESTADOS_CON_QR = new Set(['emitida', 'rectificada', 'anulada', 'sustituida'])
 
 /**
  * Devuelve el bloque QR+leyenda de una factura, o `null` si la factura no

@@ -51,6 +51,10 @@ export interface InvoicePDFServerData {
   rectifica?: { numero: string; fecha: string } | null;
   /** La factura tiene registro de anulación: el documento lo dice de forma destacada. */
   anulada?: boolean;
+  /** Canje (art. 15.6 RD 1619/2012): simplificada a la que sustituye esta factura completa (`aaaa-mm-dd`). */
+  sustituye?: { numero: string; fecha: string } | null;
+  /** Canje: factura completa que sustituye a esta simplificada (`aaaa-mm-dd`). */
+  sustituidaPor?: { numero: string; fecha: string } | null;
   /** Fecha de la operación si es distinta de la de expedición (art. 6.1.k RD 1619/2012), `aaaa-mm-dd`. */
   fechaOperacion?: string | null;
   /** Modelo de factura de la cuenta (logo, colores y pie). Sin él, diseño de Kuentas. */
@@ -297,6 +301,17 @@ function InvoiceDocument({ data }: { data: InvoicePDFServerData }) {
                 Rectifica a la factura {data.rectifica.numero} de {fechaLegible(data.rectifica.fecha)}
               </Text>
             )}
+            {/* Canje de simplificada (art. 15.6 RD 1619/2012) */}
+            {data.sustituye && (
+              <Text style={styles.rectificaTexto}>
+                Sustituye a la factura simplificada {data.sustituye.numero} de {fechaLegible(data.sustituye.fecha)}
+              </Text>
+            )}
+            {data.sustituidaPor && (
+              <Text style={styles.rectificaTexto}>
+                Canjeada por la factura {data.sustituidaPor.numero} de {fechaLegible(data.sustituidaPor.fecha)}
+              </Text>
+            )}
             <Text style={{ fontSize: 9, color: "#999", textAlign: "right", marginTop: 2 }}>
               Fecha: {data.date}
             </Text>
@@ -514,6 +529,16 @@ function InvoiceDocumentMarca({ data, marca }: { data: InvoicePDFServerData; mar
             {data.rectifica && (
               <Text style={styles.rectificaTexto}>
                 Rectifica a la factura {data.rectifica.numero} de {fechaLegible(data.rectifica.fecha)}
+              </Text>
+            )}
+            {data.sustituye && (
+              <Text style={styles.rectificaTexto}>
+                Sustituye a la factura simplificada {data.sustituye.numero} de {fechaLegible(data.sustituye.fecha)}
+              </Text>
+            )}
+            {data.sustituidaPor && (
+              <Text style={styles.rectificaTexto}>
+                Canjeada por la factura {data.sustituidaPor.numero} de {fechaLegible(data.sustituidaPor.fecha)}
               </Text>
             )}
           </View>

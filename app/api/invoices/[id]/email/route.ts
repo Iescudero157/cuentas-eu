@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { Resend } from "resend";
 import { invoiceEmailTemplate } from "@/lib/email/templates";
 import { generateInvoicePDFBuffer } from "@/lib/pdf/invoice-pdf-server";
-import { invoicePDFDataFromRow, rectificadaParaPDF } from "@/lib/pdf/invoice-pdf-data";
+import { canjeParaPDF, invoicePDFDataFromRow, rectificadaParaPDF } from "@/lib/pdf/invoice-pdf-data";
 import { pieFacturaDelPlan } from "@/lib/plan";
 import { bloqueQRParaInvoice } from "@/lib/verifactu/qr-factura";
 import {
@@ -97,6 +97,9 @@ export async function POST(
   const formatDate = (d: string) =>
     new Date(d).toLocaleDateString("es-ES", { day: "2-digit", month: "long", year: "numeric" });
 
+  // Canje de simplificada (art. 15.6 RD 1619/2012): el correo y el PDF dicen a qué factura sustituye.
+  const canje = await canjeParaPDF(supabase, user.id, invoice).catch(() => null);
+
   const emailData = {
     to: recipientEmail,
     clientName: invoice.client_name,
@@ -114,6 +117,10 @@ export async function POST(
     notes: customMessage,
     // Mismo título y misma mención de exención que el PDF adjunto
     documento: tituloDocumento(tipoFacturaDeDocumento(invoice)).toLowerCase(),
+    sustituye: canje?.sustituye
+      ? `Esta factura se expide en sustitución de la factura simplificada ${canje.sustituye.numero}, de ${formatDate(canje.sustituye.fecha)}.`
+      : null,
+    pagada: invoice.status === "cobrada",
     mencionExencion: esCausaExencionIva(invoice.operacion_exenta)
       ? mencionExencion(invoice.operacion_exenta, invoice.exencion_detalle)
       : null,
@@ -128,7 +135,7 @@ export async function POST(
     const verifactu = await bloqueQRParaInvoice(supabase, user.id, invoice);
     const rectificada = await rectificadaParaPDF(supabase, user.id, invoice);
     pdfBuffer = await generateInvoicePDFBuffer(
-      invoicePDFDataFromRow(invoice, profile, verifactu, rectificada, pieFacturaDelPlan(profile))
+      invoicePDFDataFromRow(invoice, profile, verifactu, rectificada, pieFacturaDelPlan(profile), canje)
     );
   } catch (pdfErr) {
     console.error("Error generando PDF:", pdfErr);

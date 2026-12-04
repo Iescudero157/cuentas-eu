@@ -118,12 +118,14 @@ export async function POST(request: Request) {
       .slice(0, 10);
 
     // Las rectificativas no consumen cupo: corregir una factura emitida es una
-    // obligación legal (art. 15 RD 1619/2012), no una venta nueva.
+    // obligación legal (art. 15 RD 1619/2012), no una venta nueva. Tampoco la
+    // factura completa de un canje (F3): repite la venta de su simplificada.
     const { count } = await supabase
       .from("invoices")
       .select("*", { count: "exact", head: true })
       .eq("user_id", user.id)
       .is("rectifica_invoice_id", null)
+      .or("tipo_factura.is.null,tipo_factura.neq.F3")
       .gte("date", firstDay)
       .lte("date", lastDay);
 

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { cargarConfig } from "@/lib/verifactu/emision";
+import { depurarCanjes, enlacesDeCanje } from "@/lib/invoices/canjes";
 import {
   construirExportClassicConta,
   zipExportClassicConta,
@@ -95,13 +96,13 @@ export async function GET(request: Request) {
     let query = supabase
       .from("invoices")
       .select(
-        "number, numero_fiscal, date, client_id, client_name, client_nif, client_address, client_email, subtotal, iva, iva_rate, irpf, total, tipo_factura, verifactu_estado"
+        "id, number, numero_fiscal, date, client_id, client_name, client_nif, client_address, client_email, subtotal, iva, iva_rate, irpf, total, tipo_factura, verifactu_estado"
       )
       .eq("user_id", user.id)
       .neq("verifactu_estado", "anulada")
       .order("date", { ascending: true })
       .order("number", { ascending: true });
-    if (sifActivo) query = query.in("verifactu_estado", ["emitida", "rectificada"]);
+    if (sifActivo) query = query.in("verifactu_estado", ["emitida", "rectificada", "sustituida"]);
     if (desde) query = query.gte("date", desde);
     if (hasta) query = query.lte("date", hasta);
 
@@ -120,7 +121,22 @@ export async function GET(request: Request) {
       );
     }
 
-    const facturas: FacturaContable[] = data.map((f) => ({
+    // Canje de simplificadas (F3): cada operación, una sola vez (lib/invoices/canjes.ts).
+    const { contables, omitidas } = depurarCanjes(data, await enlacesDeCanje(supabase, user.id, data));
+    const avisosPrevios = omitidas.map(({ fila, motivo }) => {
+      const numero = (fila.numero_fiscal as string | null) ?? (fila.number as string);
+      return motivo === "sustituida_en_periodo"
+        ? `Factura simplificada ${numero}: no se exporta porque la sustituye una factura completa del mismo período.`
+        : `Factura ${numero}: no se exporta porque sustituye a una simplificada de un período anterior, que ya recoge la operación.`;
+    });
+    if (contables.length === 0) {
+      return NextResponse.json(
+        { error: "sin_facturas", message: "No hay facturas exportables en el período seleccionado" },
+        { status: 404 }
+      );
+    }
+
+    const facturas: FacturaContable[] = contables.map((f) => ({
       numero: (f.numero_fiscal as string | null) ?? (f.number as string),
       fecha: String(f.date).slice(0, 10),
       clienteNombre: (f.client_name as string) ?? "",
@@ -136,7 +152,7 @@ export async function GET(request: Request) {
       rectificativa: typeof f.tipo_factura === "string" && f.tipo_factura.startsWith("R"),
     }));
 
-    const resultado = construirExportClassicConta(facturas, { asientoInicial, digitos });
+    const resultado = construirExportClassicConta(facturas, { asientoInicial, digitos, avisosPrevios });
     const zip = await zipExportClassicConta(resultado);
 
     const sufijo = [desde?.replace(/-/g, ""), hasta?.replace(/-/g, "")].filter(Boolean).join("-") || "todo";

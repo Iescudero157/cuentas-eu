@@ -15,6 +15,7 @@ interface UseInvoicesReturn {
   sendInvoiceEmail: (id: string) => Promise<{ ok: boolean; sentTo?: string; error?: string }>;
   rectificarInvoice: (id: string, datos: DatosRectificativa) => Promise<ResultadoAccionFiscal>;
   anularInvoice: (id: string) => Promise<ResultadoAccionFiscal>;
+  canjearInvoice: (id: string, datos: DatosCanje) => Promise<ResultadoAccionFiscal>;
   refresh: () => Promise<void>;
 }
 
@@ -25,6 +26,15 @@ export interface DatosRectificativa {
   motivo: string;
   /** R1-R4; no se envía si la factura rectificada es simplificada (siempre R5). */
   tipoFactura?: string;
+}
+
+/** Destinatario de la factura completa que sustituye a una simplificada (canje, art. 15.6 RD 1619/2012). */
+export interface DatosCanje {
+  nombre: string;
+  nif: string;
+  domicilio: string;
+  email?: string;
+  clientId?: string;
 }
 
 export interface ResultadoAccionFiscal {
@@ -100,6 +110,7 @@ export function useInvoices(): UseInvoicesReturn {
         numeroFiscal: (inv.numero_fiscal || undefined) as string | undefined,
         tipoFactura: (inv.tipo_factura || undefined) as string | undefined,
         rectificaInvoiceId: (inv.rectifica_invoice_id || undefined) as string | undefined,
+        sustituyeInvoiceId: (inv.sustituye_invoice_id || undefined) as string | undefined,
         operacionExenta: (inv.operacion_exenta || undefined) as string | undefined,
         exencionDetalle: (inv.exencion_detalle || undefined) as string | undefined,
       }));
@@ -304,8 +315,38 @@ export function useInvoices(): UseInvoicesReturn {
     }
   }, [user, isDemo, fetchInvoices]);
 
+  // Canje de una simplificada emitida por una factura completa a nombre del cliente: la
+  // emite el servidor (serie ordinaria, registro de alta F3 con FacturasSustituidas).
+  // La simplificada pasa a «sustituida».
+  const canjearInvoice = useCallback(async (id: string, datos: DatosCanje): Promise<ResultadoAccionFiscal> => {
+    if (isDemo || !user) {
+      return { ok: false, error: "El canje no está disponible en modo demo" };
+    }
+    try {
+      const res = await fetch(`/api/invoices/${id}/canjear`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          nombre: datos.nombre,
+          nif: datos.nif,
+          domicilio: datos.domicilio,
+          email: datos.email || undefined,
+          client_id: datos.clientId || undefined,
+        }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        return { ok: false, error: mensajeDeError(data, "No se pudo emitir la factura completa") };
+      }
+      await fetchInvoices();
+      return { ok: true, numero: data?.invoice?.number as string | undefined };
+    } catch (err) {
+      return { ok: false, error: err instanceof Error ? err.message : "Error de red" };
+    }
+  }, [user, isDemo, fetchInvoices]);
+
   return {
     invoices, loading, error, addInvoice, updateInvoiceStatus, sendInvoiceEmail,
-    rectificarInvoice, anularInvoice, refresh: fetchInvoices,
+    rectificarInvoice, anularInvoice, canjearInvoice, refresh: fetchInvoices,
   };
 }

@@ -82,5 +82,8 @@ anterior (13.3: hay que conservar las declaraciones de TODAS las versiones).
   administradora solidaria, con firma electrónica. Archivar el PDF firmado junto a los de la 1.0.0 y la
   1.1.0. Las facturas emitidas desde el 26-nov hasta la publicación de esta versión llevan «1.1.0» en su
   registro: son registros ya remitidos y no se modifican.
+- 4-dic-2026: **propuesta de versión 1.3.0**, sin decidir, por el canje de una simplificada por una
+  factura completa (F3): ver `CANJE-SIMPLIFICADAS.md`, apartado «Publicación». El canje no debe publicarse
+  con el número 1.2.0. Texto propuesto: el de la 1.2.0 con una frase más en el apartado d).
 - Pendiente: archivar el PDF suscrito de la v1.0.0 (13.3 RRSIF) y publicar `verifactu.html` en
   kuentas.eu con el mismo texto al salir de mantenimiento.

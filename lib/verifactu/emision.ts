@@ -66,7 +66,7 @@ export interface FilaInvoice {
   irpf: number
   irpf_rate: number
   total: number
-  verifactu_estado: 'borrador' | 'emitida' | 'rectificada' | 'anulada'
+  verifactu_estado: 'borrador' | 'emitida' | 'rectificada' | 'anulada' | 'sustituida'
   numero_fiscal: string | null
   tipo_factura: string | null
   rectifica_invoice_id: string | null
@@ -79,6 +79,15 @@ export interface FilaInvoice {
 export type FilaRectificada = Pick<FilaInvoice, 'numero_fiscal' | 'date' | 'subtotal' | 'iva'> & {
   /** Tipo con el que se registró la rectificada: si es F2 o R5, la rectificativa es R5. */
   tipo_factura?: string | null
+}
+
+/**
+ * Simplificada a la que sustituye una factura completa F3 (canje, art. 15.6 RD 1619/2012):
+ * lo que necesita el bloque FacturasSustituidas del registro.
+ */
+export type FilaSustituida = Pick<FilaInvoice, 'numero_fiscal' | 'date'> & {
+  id?: string
+  tipo_factura: string | null
 }
 
 /** Columnas de `sif_config` que usa la emisión. */
@@ -237,13 +246,15 @@ export function filaAFacturaApp(inv: FilaInvoice, numSerie: string): FacturaApp 
 
 /**
  * Construye la entrada del registro de alta para una factura de la app,
- * incluyendo el bloque de rectificativa (R1-R5) si procede.
+ * incluyendo el bloque de rectificativa (R1-R5) o el de canje de una
+ * simplificada (F3, FacturasSustituidas) si procede.
  */
 export function prepararEntradaAlta(
   invoice: FilaInvoice,
   config: FilaSifConfig,
   opciones: OpcionesEmision = {},
-  rectificada?: FilaRectificada | null
+  rectificada?: FilaRectificada | null,
+  sustituida?: FilaSustituida | null
 ): EntradaRegistroAlta {
   // La AEAT rechaza el registro si la fecha de expedición es posterior a la
   // fecha actual (error 1112), y el registro ya habría entrado en la cadena:
@@ -270,6 +281,36 @@ export function prepararEntradaAlta(
     ? (invoice.tipo_factura as TipoFactura)
     : undefined
 
+  // F3 = factura completa expedida en canje de una simplificada (art. 15.6 RD 1619/2012),
+  // y solo eso: sin la simplificada sustituida no se emite una F3.
+  const esCanje = Boolean(sustituida)
+  if (!esCanje && (opciones.tipoFactura === 'F3' || invoice.tipo_factura === 'F3')) {
+    throw new ErrorEmision(
+      'f3_solo_canje',
+      'Una factura F3 solo se emite al canjear una factura simplificada: usa «Factura completa a nombre del ' +
+        'cliente» en la simplificada.'
+    )
+  }
+  if (esCanje) {
+    if (esRectificativa || (opciones.tipoFactura && opciones.tipoFactura !== 'F3')) {
+      throw new ErrorEmision('canje_invalido', 'La factura de un canje es una factura completa F3, no una rectificativa.')
+    }
+    if (sustituida?.tipo_factura !== 'F2' || !sustituida.numero_fiscal) {
+      throw new ErrorEmision(
+        'sustituida_invalida',
+        'La factura sustituida no es una factura simplificada emitida (F2) o no tiene número fiscal.'
+      )
+    }
+    // La F3 identifica siempre al destinatario (la AEAT la rechaza sin él, error 1189).
+    if (situacionNifCliente(invoice.client_nif) !== 'valido') {
+      throw new ErrorEmision(
+        'nif_cliente_invalido',
+        'La factura completa necesita el NIF español válido del cliente. Kuentas todavía no admite documentos ' +
+          'de identificación extranjeros (NIF-IVA, pasaporte…).'
+      )
+    }
+  }
+
   // Un NIF escrito pero no válido (errata o documento extranjero) convertía la
   // factura en simplificada sin avisar: ahora se corta. En una subsanación el
   // tipo viene fijado por el registro previo y no se vuelve a juzgar.
@@ -292,10 +333,21 @@ export function prepararEntradaAlta(
     filaAFacturaApp(invoice, NUM_PROVISIONAL),
     { nif: config.nif_obligado, nombreRazon: config.nombre_razon },
     {
-      tipoFactura: esRectificativa ? tipoRectificativaFinal : opciones.tipoFactura,
+      tipoFactura: esRectificativa ? tipoRectificativaFinal : esCanje ? 'F3' : opciones.tipoFactura,
       operacionExenta: opciones.operacionExenta,
     }
   )
+
+  if (esCanje && sustituida?.numero_fiscal) {
+    // Número, serie y fecha de la simplificada sustituida (la AEAT la considera
+    // opcional; Kuentas la identifica siempre).
+    const facturaSustituida: FacturaRelacionada = {
+      idEmisorFactura: config.nif_obligado,
+      numSerieFactura: sustituida.numero_fiscal,
+      fechaExpedicion: String(sustituida.date).slice(0, 10),
+    }
+    entrada.facturasSustituidas = [facturaSustituida]
+  }
 
   if (esRectificativa) {
     if (!rectificada?.numero_fiscal) {
@@ -400,6 +452,32 @@ export async function cargarInvoice(
 }
 
 /**
+ * Simplificada a la que sustituye la factura `invoiceId` (canje F3), o null si
+ * no sustituye a ninguna. Sin la migración 20261204100000 (no existe la columna)
+ * también devuelve null: entonces no hay canjes y una F3 no se emite.
+ */
+export async function cargarSustituida(
+  supabase: SupabaseClient,
+  userId: string,
+  invoiceId: string
+): Promise<FilaInvoice | null> {
+  const { data, error } = await supabase
+    .from('invoices')
+    .select('sustituye_invoice_id')
+    .eq('id', invoiceId)
+    .eq('user_id', userId)
+    .maybeSingle()
+  if (error) {
+    // 42703: la columna aún no existe (migración sin aplicar) → no hay canje posible.
+    if (error.code === '42703' || /sustituye_invoice_id/.test(error.message ?? '')) return null
+    throw new ErrorEmision('factura_error', `Error leyendo la factura: ${error.message}`)
+  }
+  if (!data) return null
+  const sustituyeId = (data as { sustituye_invoice_id?: string | null }).sustituye_invoice_id
+  return sustituyeId ? cargarInvoice(supabase, userId, sustituyeId) : null
+}
+
+/**
  * Tras el commit de la RPC: reconstruye el XML oficial desde el jsonb
  * persistido, verifica que la huella TS coincide con la SQL y fija el XML
  * (una única vez). Nunca lanza: la emisión ya está registrada; cualquier
@@ -489,9 +567,15 @@ export async function emitirFactura(
   if (invoice.rectifica_invoice_id) {
     rectificada = await cargarInvoice(supabase, userId, invoice.rectifica_invoice_id)
   }
+  // Canje (F3): la simplificada sustituida. Solo se consulta para una F3, así la
+  // emisión normal no depende de la columna sustituye_invoice_id (migración 20261204100000).
+  const sustituida =
+    invoice.tipo_factura === 'F3' || opciones.tipoFactura === 'F3'
+      ? await cargarSustituida(supabase, userId, invoiceId)
+      : null
 
   const sistemaInformatico = sistemaInformaticoParaEmitir(config.numero_instalacion)
-  const entrada = prepararEntradaAlta(invoice, config, opciones, rectificada)
+  const entrada = prepararEntradaAlta(invoice, config, opciones, rectificada, sustituida)
   const dryRun = validarEmision(entrada, sistemaInformatico) // lanza ErrorValidacionRegistro si no es conforme
 
   const { data, error } = await supabase.rpc('sif_emitir_factura', {

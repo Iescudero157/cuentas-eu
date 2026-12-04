@@ -112,7 +112,7 @@ vigente (los tamaños exactos se re-verifican contra el XSD descargado en V05).
 | `TipoFactura` | O | Lista L2: `F1` completa (art. 6 RD 1619/2012) · `F2` simplificada (art. 7) · `F3` sustitutiva de simplificadas sin rectificativa · `R1`-`R4` rectificativas (R1 error fundado en derecho/art. 80.1-2 LIVA, R2 concurso art. 80.3, R3 incobrable art. 80.4, R4 resto) · `R5` rectificativa de simplificada | art. 10.1.c RRSIF; XSD L2 |
 | `TipoRectificativa` | C | Si TipoFactura=R*: `S` (por sustitución) o `I` (por diferencias) | XSD |
 | `FacturasRectificadas` | C | Lista de facturas rectificadas (IDEmisor, NumSerie, FechaExpedicion), si R* | XSD |
-| `FacturasSustituidas` | C | Lista de facturas sustituidas, si F3 | XSD |
+| `FacturasSustituidas` | C | Lista de facturas sustituidas (IDEmisorFactura, NumSerieFactura, FechaExpedicionFactura), solo si F3 (validación AEAT 1116). Kuentas: una simplificada por cada F3, en el canje (`CANJE-SIMPLIFICADAS.md`) | XSD |
 | `ImporteRectificacion` | C | Si TipoRectificativa=S: `BaseRectificada`, `CuotaRectificada`, `CuotaRecargoRectificado` | XSD |
 | `FechaOperacion` | C | `dd-mm-aaaa`, si difiere de la de expedición | art. 10.1.d RRSIF |
 | `DescripcionOperacion` | O | Texto libre (≤500) | art. 10.1.e RRSIF |

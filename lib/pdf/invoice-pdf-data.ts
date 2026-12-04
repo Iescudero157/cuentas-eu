@@ -41,6 +41,8 @@ export interface InvoiceRowForPDF {
   notes?: string | null;
   exencion_detalle?: string | null;
   rectifica_invoice_id?: string | null;
+  /** Canje (F3): simplificada a la que sustituye (migración 20261204100000). */
+  sustituye_invoice_id?: string | null;
 }
 
 export interface IssuerProfileForPDF {
@@ -81,13 +83,61 @@ export async function rectificadaParaPDF(
   };
 }
 
+/** Canje de una simplificada (art. 15.6 RD 1619/2012): a qué factura sustituye o por cuál se canjeó. */
+export interface CanjeForPDF {
+  /** En la factura completa (F3): la simplificada sustituida. */
+  sustituye: RectificadaForPDF | null;
+  /** En la simplificada sustituida: la factura completa que la sustituye. */
+  sustituidaPor: RectificadaForPDF | null;
+}
+
+/**
+ * Lee la otra mitad de un canje para imprimirla en el PDF y en el correo: la
+ * simplificada a la que sustituye una F3, o la F3 que sustituye a una
+ * simplificada «sustituida». Devuelve null si la factura no es de un canje.
+ */
+export async function canjeParaPDF(
+  supabase: SupabaseClient,
+  userId: string,
+  invoice: { id?: string | null; sustituye_invoice_id?: string | null; verifactu_estado?: string | null }
+): Promise<CanjeForPDF | null> {
+  const ref = (data: Record<string, unknown> | null | undefined): RectificadaForPDF | null =>
+    data
+      ? { numero: (data.numero_fiscal as string | null) ?? (data.number as string), fecha: String(data.date).slice(0, 10) }
+      : null;
+  if (invoice.sustituye_invoice_id) {
+    const { data } = await supabase
+      .from("invoices")
+      .select("number, numero_fiscal, date")
+      .eq("id", invoice.sustituye_invoice_id)
+      .eq("user_id", userId)
+      .maybeSingle();
+    const sustituye = ref(data);
+    return sustituye ? { sustituye, sustituidaPor: null } : null;
+  }
+  if (invoice.verifactu_estado === "sustituida" && invoice.id) {
+    const { data } = await supabase
+      .from("invoices")
+      .select("number, numero_fiscal, date")
+      .eq("sustituye_invoice_id", invoice.id)
+      .eq("user_id", userId)
+      .in("verifactu_estado", ["emitida", "rectificada"])
+      .maybeSingle();
+    const sustituidaPor = ref(data);
+    return sustituidaPor ? { sustituye: null, sustituidaPor } : null;
+  }
+  return null;
+}
+
 export function invoicePDFDataFromRow(
   invoice: InvoiceRowForPDF,
   profile: IssuerProfileForPDF | null,
   verifactu: BloqueQRFactura | null = null,
   rectificada: RectificadaForPDF | null = null,
   /** Pie del plan Gratis (pieFacturaDelPlan, lib/plan.ts); null en los planes de pago y en las facturas del TPV. */
-  piePlan: string | null = null
+  piePlan: string | null = null,
+  /** Canje de simplificada (canjeParaPDF). */
+  canje: CanjeForPDF | null = null
 ): InvoicePDFServerData {
   const tipo = tipoFacturaDeDocumento(invoice);
   return {
@@ -115,6 +165,8 @@ export function invoicePDFDataFromRow(
       : null,
     rectifica: esRectificativa(tipo) || invoice.rectifica_invoice_id ? rectificada : null,
     anulada: invoice.verifactu_estado === "anulada",
+    sustituye: canje?.sustituye ?? null,
+    sustituidaPor: canje?.sustituidaPor ?? null,
     fechaOperacion: invoice.fecha_operacion ?? null,
     marca: normalizarMarca(profile?.factura_marca),
     formaPago: etiquetaFormaPago(invoice.payment_method),

@@ -32,6 +32,21 @@ export async function PATCH(
 
   const emitida = actual.verifactu_estado && actual.verifactu_estado !== "borrador";
 
+  // Canje (art. 15.6 RD 1619/2012): el cobro de una simplificada sustituida se lleva en su factura
+  // completa; si no, el mismo cobro podría registrarse dos veces.
+  if (
+    actual.verifactu_estado === "sustituida" &&
+    (body.status !== undefined || body.payment_date !== undefined || body.payment_method !== undefined)
+  ) {
+    return NextResponse.json(
+      {
+        error: "factura_sustituida",
+        message: "Esta factura simplificada se canjeó por una factura completa: el cobro se gestiona en esa factura.",
+      },
+      { status: 409 }
+    );
+  }
+
   // Only allow safe fields to be updated
   const allowedFields: Record<string, unknown> = {};
   if (body.status !== undefined) allowedFields.status = body.status;

@@ -130,4 +130,5 @@ primer obligado, porque la versión viaja en cada registro (`SistemaInformatico.
 Inversión del sujeto pasivo y operaciones no sujetas (S2, N1, N2), recargo de equivalencia,
 retenciones del 1 % y del 19 %, clientes identificados con documento extranjero (`IDOtro`: NIF-IVA,
 pasaporte), entregas intracomunitarias (E5), VIES/349, Facturae, rectificativa por sustitución,
-factura en sustitución de simplificadas (F3), varios tipos de IVA en una factura.
+factura en sustitución de simplificadas (F3; cubierta después con el canje del 4-dic-2026, ver
+`CANJE-SIMPLIFICADAS.md`), varios tipos de IVA en una factura.

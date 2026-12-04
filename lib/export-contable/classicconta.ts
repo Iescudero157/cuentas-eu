@@ -139,6 +139,8 @@ export interface OpcionesExportCC {
   prefijoClientes?: string
   /** Prefijo de IVA repercutido. Por defecto 477 (+ sufijo del tipo). */
   prefijoIva?: string
+  /** Avisos calculados fuera (p. ej. facturas omitidas por un canje) que van al LEEME. */
+  avisosPrevios?: string[]
 }
 
 export interface ApunteDiario {
@@ -448,7 +450,7 @@ export function construirExportClassicConta(
   const codigosClientes = asignarCodigosClientes(ordenadas.map(claveCliente), prefClientes, digitos)
 
   const apuntes: ApunteDiario[] = []
-  const avisos: string[] = []
+  const avisos: string[] = [...(opciones.avisosPrevios ?? [])]
   const clientesVistos = new Map<string, SubcuentaCC>()
   const tiposIvaUsados = new Map<string, number>() // subcuenta → tipo
   let usaIrpf = false
@@ -558,6 +560,8 @@ function textoLeeme(facturas: FacturaContable[], apuntes: number, subcuentas: nu
     '  - Un asiento por factura: cliente (430x) al Debe por el total a cobrar; retención IRPF (473x) al Debe si la hay;',
     '    ventas (705x) al Haber por la base; IVA repercutido (477x, una subcuenta por tipo: 4770000TT) al Haber por la cuota.',
     '  - Rectificativas R1-R5: mismos apuntes con importes en negativo y marca de rectificativa del protocolo.',
+    '  - Canje de simplificadas (F3): la operación se contabiliza una sola vez. Si la simplificada y la factura completa',
+    '    que la sustituye están en el período, va la completa; si la completa es de un período posterior, no se repite.',
     '  - Los códigos de cliente son estables: el mismo cliente recibe el mismo código 430x en todos los exports.',
     '  - No se incluyen facturas anuladas ni borradores sin emitir.',
     '  - Codificación ANSI (Windows-1252), separador de registro CRLF, numeración de asientos correlativa.',

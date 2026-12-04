@@ -71,14 +71,14 @@ async function revisar(
   const nifInvitado = normalizarNif(nifEscrito);
   const nifPadrino = normalizarNif(perfilPadrino?.nif as string | null | undefined);
 
-  // Primera factura emitida con VERI*FACTU (emitida o rectificada después; las anuladas no cuentan).
+  // Primera factura emitida con VERI*FACTU (emitida, rectificada o canjeada después; las anuladas no cuentan).
   let primeraEmision: Date | null = null;
   if (invitado) {
     const { data, error } = await supabase
       .from("invoices")
       .select("emitida_at")
       .eq("user_id", invitado.id)
-      .in("verifactu_estado", ["emitida", "rectificada"])
+      .in("verifactu_estado", ["emitida", "rectificada", "sustituida"])
       .not("emitida_at", "is", null)
       .order("emitida_at", { ascending: true })
       .limit(1);

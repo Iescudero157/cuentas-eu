@@ -5,7 +5,7 @@ import { COLUMNAS_FACTURA, facturaResumen } from '@/lib/api-v1/mapeo'
 
 export const dynamic = 'force-dynamic'
 const COBROS = new Set(['pendiente', 'cobrada', 'vencida'])
-const FISCALES = new Set(['sin_verifactu', 'emitida', 'rectificada', 'anulada'])
+const FISCALES = new Set(['sin_verifactu', 'emitida', 'rectificada', 'anulada', 'sustituida'])
 
 export const GET = rutaApi('/facturas', 'kuentas:leer', async ({ svc, userId }, request) => {
   const q = new URL(request.url).searchParams
@@ -13,7 +13,7 @@ export const GET = rutaApi('/facturas', 'kuentas:leer', async ({ svc, userId }, 
   const cliente = (q.get('cliente') ?? '').replace(/[%,()*\\]/g, ' ').trim().slice(0, 80)
   if (!fechaValida(desde) || !fechaValida(hasta)) return errorApi(400, 'fecha', 'Fechas en formato AAAA-MM-DD')
   if (cobro && !COBROS.has(cobro)) return errorApi(400, 'estado_cobro', 'estado_cobro: pendiente, cobrada o vencida')
-  if (fiscal && !FISCALES.has(fiscal)) return errorApi(400, 'estado_fiscal', 'estado_fiscal: sin_verifactu, emitida, rectificada o anulada')
+  if (fiscal && !FISCALES.has(fiscal)) return errorApi(400, 'estado_fiscal', 'estado_fiscal: sin_verifactu, emitida, rectificada, anulada o sustituida')
   const limite = Math.min(Math.max(Number(q.get('limite') ?? 25) || 25, 1), 100)
   const desplaz = Math.max(Number(q.get('cursor') ?? 0) || 0, 0)
 

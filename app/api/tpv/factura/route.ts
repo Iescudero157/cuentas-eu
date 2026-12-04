@@ -4,7 +4,7 @@ import { timingSafeEqual } from "node:crypto";
 import { emitirFactura, ErrorEmision } from "@/lib/verifactu/emision";
 import { ErrorValidacionRegistro } from "@/lib/verifactu/registro-alta";
 import { generateInvoicePDFBuffer } from "@/lib/pdf/invoice-pdf-server";
-import { invoicePDFDataFromRow, rectificadaParaPDF } from "@/lib/pdf/invoice-pdf-data";
+import { canjeParaPDF, invoicePDFDataFromRow, rectificadaParaPDF } from "@/lib/pdf/invoice-pdf-data";
 import { bloqueQRParaInvoice } from "@/lib/verifactu/qr-factura";
 import {
   claseFactura,
@@ -55,7 +55,8 @@ async function pdfBase64(supabase: SupabaseClient, userId: string, invoice: any)
   const { data: profile } = await supabase.from("profiles").select("name, nif, address, factura_marca").eq("id", userId).single();
   const verifactu = await bloqueQRParaInvoice(supabase, userId, invoice);
   const rectificada = await rectificadaParaPDF(supabase, userId, invoice);
-  const buf = await generateInvoicePDFBuffer(invoicePDFDataFromRow(invoice, profile, verifactu, rectificada));
+  const canje = await canjeParaPDF(supabase, userId, invoice);
+  const buf = await generateInvoicePDFBuffer(invoicePDFDataFromRow(invoice, profile, verifactu, rectificada, null, canje));
   return Buffer.from(buf).toString("base64");
 }
 

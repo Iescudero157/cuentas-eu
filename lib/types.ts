@@ -57,13 +57,15 @@ export interface Invoice {
   tipoFactura?: string;
   /** Si es una rectificativa: id de la factura que rectifica. */
   rectificaInvoiceId?: string;
+  /** Canje (F3): id de la factura simplificada a la que sustituye. */
+  sustituyeInvoiceId?: string;
   /** Causa de exención del IVA (lista L10: E1…E6) cuando el IVA es 0 %. */
   operacionExenta?: string;
   /** Precepto o aclaración de la exención que se imprime en la factura. */
   exencionDetalle?: string;
 }
 
-export type VerifactuEstado = "borrador" | "emitida" | "rectificada" | "anulada";
+export type VerifactuEstado = "borrador" | "emitida" | "rectificada" | "anulada" | "sustituida";
 
 export interface InvoiceItem {
   description: string;

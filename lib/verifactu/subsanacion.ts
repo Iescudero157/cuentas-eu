@@ -34,12 +34,14 @@ import { facturaAppARegistroAnulacion } from './factura-app.ts'
 import {
   cargarConfig,
   cargarInvoice,
+  cargarSustituida,
   ErrorEmision,
   fijarXmlVerificado,
   prepararEntradaAlta,
   validarEmision,
   type FilaInvoice,
   type FilaSifConfig,
+  type FilaSustituida,
 } from './emision.ts'
 
 // ---------------------------------------------------------------------------
@@ -115,7 +117,9 @@ export function prepararEntradaSubsanacion(
   config: FilaSifConfig,
   previo: Pick<FilaRegistroPrevio, 'num_serie_factura' | 'estado_remision' | 'tipo_factura'>,
   opciones: OpcionesSubsanacion = {},
-  rectificada?: Pick<FilaInvoice, 'numero_fiscal' | 'date' | 'subtotal' | 'iva'> | null
+  rectificada?: Pick<FilaInvoice, 'numero_fiscal' | 'date' | 'subtotal' | 'iva'> | null,
+  /** Canje (F3): la simplificada sustituida, para repetir FacturasSustituidas. */
+  sustituida?: FilaSustituida | null
 ): EntradaRegistroAlta {
   const entrada = prepararEntradaAlta(
     invoice,
@@ -126,7 +130,8 @@ export function prepararEntradaSubsanacion(
         ? (previo.tipo_factura as EntradaRegistroAlta['tipoFactura'])
         : undefined,
     },
-    rectificada
+    rectificada,
+    sustituida
   )
   // El IDFactura no cambia: número+serie definitivos del registro subsanado
   entrada.numSerieFactura = previo.num_serie_factura
@@ -197,10 +202,15 @@ export async function subsanarFactura(
   if ('sifActivo' in config) return config
 
   const invoice = await cargarInvoice(supabase, userId, invoiceId)
-  if (invoice.verifactu_estado !== 'emitida' && invoice.verifactu_estado !== 'rectificada') {
+  // Una simplificada sustituida por canje conserva su registro de alta: también se subsana.
+  if (
+    invoice.verifactu_estado !== 'emitida' &&
+    invoice.verifactu_estado !== 'rectificada' &&
+    invoice.verifactu_estado !== 'sustituida'
+  ) {
     throw new ErrorEmision(
       'no_subsanable',
-      `Solo se subsana el registro de una factura emitida o rectificada (estado actual: "${invoice.verifactu_estado}")`
+      `Solo se subsana el registro de una factura emitida, rectificada o sustituida (estado actual: "${invoice.verifactu_estado}")`
     )
   }
 
@@ -219,9 +229,10 @@ export async function subsanarFactura(
   if (invoice.rectifica_invoice_id) {
     rectificada = await cargarInvoice(supabase, userId, invoice.rectifica_invoice_id)
   }
+  const sustituida = invoice.tipo_factura === 'F3' ? await cargarSustituida(supabase, userId, invoiceId) : null
 
   const sistemaInformatico = sistemaInformaticoParaEmitir(config.numero_instalacion)
-  const entrada = prepararEntradaSubsanacion(invoice, config, previo, opciones, rectificada)
+  const entrada = prepararEntradaSubsanacion(invoice, config, previo, opciones, rectificada, sustituida)
   const dryRun = validarEmision(entrada, sistemaInformatico) // lanza ErrorValidacionRegistro
 
   const { data, error } = await supabase.rpc('sif_subsanar_registro', {
