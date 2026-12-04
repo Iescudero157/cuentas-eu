@@ -1,8 +1,8 @@
 # V19 · Declaración responsable del SIF Kuentas
 
-**Estado: versión 1.2.0 SUSCRITA el 27-nov-2026 en Madrid por Claudia Ana Núñez Buttiglione, administradora
-solidaria de MILBROTES, S.L., con firma electrónica (la 1.1.0, el 25-nov-2026, por la misma firmante; la 1.0.0,
-el 1-nov-2026, por Iván Escudero Salas).** Ver «Historial» al final.
+**Estado: versión 1.3.0 SUSCRITA el 4-dic-2026 en Madrid por Claudia Ana Núñez Buttiglione, administradora
+solidaria de MILBROTES, S.L., con firma electrónica (la 1.2.0, el 27-nov-2026, y la 1.1.0, el 25-nov-2026, por
+la misma firmante; la 1.0.0, el 1-nov-2026, por Iván Escudero Salas).** Ver «Historial» al final.
 
 ## Base legal
 
@@ -83,8 +83,18 @@ anterior (13.3: hay que conservar las declaraciones de TODAS las versiones).
   administradora solidaria, con firma electrónica. Archivar el PDF firmado junto a los de la 1.0.0 y la
   1.1.0. Las facturas emitidas desde el 26-nov hasta la publicación de esta versión llevan «1.1.0» en su
   registro: son registros ya remitidos y no se modifican.
-- 4-dic-2026: **propuesta de versión 1.3.0**, sin decidir, por el canje de una simplificada por una
-  factura completa (F3): ver `CANJE-SIMPLIFICADAS.md`, apartado «Publicación». El canje no debe publicarse
-  con el número 1.2.0. Texto propuesto: el de la 1.2.0 con una frase más en el apartado d).
+- 4-dic-2026: **versión 1.3.0**. Añade el canje de una factura simplificada por una factura completa
+  (tipo F3, art. 15.6 RD 1619/2012; ver `CANJE-SIMPLIFICADAS.md`), que cambia el componente de facturación
+  (art. 13.2-13.3 RRSIF; aclaraciones de la AEAT a desarrolladores n.º 8 y 9): el canje no debe publicarse
+  con el número 1.2.0. Lleva también tres arreglos de la base de datos del SIF (migración `20261204110000`;
+  «Sí, mételos» y «Sí, añádela» de Iván el 4-dic-2026): solo se rectifica una factura en vigor; el registro
+  de la rectificativa tiene que citar la factura que rectifica (en el canje, la simplificada se comprueba
+  también por el NIF); y la huella de los eventos internos lleva la versión del sistema (`VERSION_SIF`) en
+  lugar de 1.0.0 fija. Texto: el de la 1.2.0 con una frase más en el apartado d) («de facturas completas en
+  sustitución de facturas simplificadas (canje)»), aprobado por Iván el 4-dic-2026 («Sí, con la frase»);
+  cambian además el número y la fecha. Suscrita: Madrid, 2026-12-04, Claudia Ana Núñez Buttiglione,
+  administradora solidaria, con firma electrónica; la fecha es la del día de la publicación (si se publica
+  otro día, se cambia antes). Archivar el PDF firmado junto a los de la 1.0.0, la 1.1.0 y la 1.2.0. Las
+  facturas emitidas con la 1.2.0 llevan «1.2.0» en su registro y no se modifican.
 - Pendiente: archivar el PDF suscrito de la v1.0.0 (13.3 RRSIF) y publicar `verifactu.html` en
   kuentas.eu con el mismo texto al salir de mantenimiento.

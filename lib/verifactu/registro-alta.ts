@@ -168,7 +168,7 @@ export interface SistemaInformatico {
  * también en la huella de los eventos (sif_registrar_evento, p_version). Una
  * versión nueva exige su declaración responsable (art. 13 RD 1007/2023).
  */
-export const VERSION_SIF = '1.2.0'
+export const VERSION_SIF = '1.3.0'
 
 /**
  * Identificación del SIF Kuentas (datos del productor, SPEC §2.4). El

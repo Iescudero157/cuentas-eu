@@ -1,9 +1,10 @@
 # Canje de una factura simplificada por una factura completa (F3)
 
-**Estado (4-dic-2026): hecho y probado en la rama `canje-simplificada-f3`, sin publicar.** Para publicarlo
-hacen falta la migración `supabase/migrations/20261204100000_canje_simplificada_f3.sql` (la aplica Iván en
-Supabase) y la versión 1.3.0 del sistema con su declaración responsable (propuesta pendiente de Iván y de la
-firmante; ver «Publicación»).
+**Estado (4-dic-2026): hecho y probado, sin publicar. Sale con la versión 1.3.0 del sistema, aprobada por Iván
+el 4-dic-2026 con la frase nueva del apartado d) de la declaración responsable.** Para publicarlo hacen falta
+las migraciones `supabase/migrations/20261204100000_canje_simplificada_f3.sql` y, detrás,
+`20261204110000_sif_rectificada_y_version_eventos.sql` (las aplica Iván en Supabase), la firma de la
+declaración 1.3.0 y el «sí» de Iván (ver «Publicación»).
 
 Caso de partida: un cliente que pagó por el TPV recibe la factura simplificada que Kuentas emite sola con
 cada cobro (serie S) y después pide la factura completa a su nombre. Antes solo se podía rectificar (R1-R5)
@@ -103,14 +104,16 @@ Las notas de la simplificada no se copian (llevan marcas internas del TPV).
 
 1. Iván aplica la migración en Supabase (copia para pegar: `Kuentas - SQL canje F3 (pegar en Supabase)
    2026-12-04.sql` en Descargas). Se puede hacer antes de publicar el código. Detrás, la de
-   `20261204110000_sif_rectificada_y_version_eventos.sql` (la rectificada tiene que estar en vigor y la
-   versión del SIF entra en la huella de los eventos; copia: `Kuentas - SQL rectificada en vigor y version
-   de eventos (pegar en Supabase) 2026-12-04.sql`). Sin el canje aplicado, esa segunda se para sin cambiar
-   nada. Las dos, antes de publicar el código: el nuevo pasa `p_version` a `sif_registrar_evento`.
-2. Versión 1.3.0 el día de la firma (como 82db116): `VERSION_SIF` en `registro-alta.ts`, la cadena
-   de `v06-anulacion-eventos.test.mjs`, `SUSCRIPCION_DECLARACION` y su historial en
-   `DECLARACION-RESPONSABLE.md`. Propuesta de texto: el de la 1.2.0 con una frase más en el apartado d)
-   («de facturas completas en sustitución de facturas simplificadas (canje)»), pendiente de decisión.
-3. Publicar app y `verifactu.html` a la vez, con el «sí» de Iván. **El canje no debe salir con el número
-   1.2.0.**
+   `20261204110000_sif_rectificada_y_version_eventos.sql` (la rectificada tiene que estar en vigor, el
+   registro de la rectificativa tiene que citarla y la versión del SIF entra en la huella de los eventos;
+   copia: `Kuentas - SQL rectificada en vigor y version de eventos (pegar en Supabase) 2026-12-04.sql`).
+   Sin el canje aplicado, esa segunda se para sin cambiar nada. Las dos, antes de publicar el código: el
+   nuevo pasa `p_version` a `sif_registrar_evento`.
+2. Versión 1.3.0 (como 82db116): `VERSION_SIF` en `registro-alta.ts`, la cadena de
+   `v06-anulacion-eventos.test.mjs`, `SUSCRIPCION_DECLARACION` y su historial en
+   `DECLARACION-RESPONSABLE.md`. Texto aprobado por Iván el 4-dic-2026: el de la 1.2.0 con una frase más en
+   el apartado d) («de facturas completas en sustitución de facturas simplificadas (canje)»). La fecha de
+   la suscripción es la del día de la publicación: si no se publica el día que dice, se cambia antes.
+3. Publicar app y `verifactu.html` a la vez, con el «sí» de Iván: `publicar-kuentas-1.3.0.ps1` en Descargas
+   (primero con `-Ensayo`). **El canje no debe salir con el número 1.2.0.**
 4. Firma del PDF de la declaración 1.3.0 y archivo; actualizar la versión en el conocimiento de Sara.
