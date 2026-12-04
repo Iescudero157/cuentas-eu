@@ -22,6 +22,14 @@ Principios de diseño:
 - **La factura sigue congelada** (art. 8.2 RRSIF): el registro subsanador se reconstruye
   desde la factura inmutable. Única corrección de datos admitida: el **destinatario**
   (p. ej. NIF no identificado/censado), pasado explícitamente en las opciones.
+- **El registro subsanador cuadra con la factura** (desde la migración `20261204120000`): la RPC
+  exige el mismo `TipoFactura` que el registro subsanado (`SIF_TIPO_FACTURA`) y, en una
+  rectificativa o un canje, que `FacturasRectificadas` o `FacturasSustituidas` citen la misma
+  factura que en la emisión, y solo esa (`SIF_RECTIFICATIVA`, `SIF_RECTIFICADA`, `SIF_CANJE`),
+  con las reglas de `sif_emitir_factura`. No compara los importes (los calcula el dry-run desde
+  la factura congelada, como en la emisión) ni la causa de exención (la subsanación puede
+  añadirla a una factura de antes del 20-nov). Las facturas se leen sin `FOR UPDATE`: el único
+  bloqueo sigue siendo el de `sif_cadena`. Pruebas: `supabase/tests/v35-subsanacion-coherente.test.mjs`.
 - **Misma transacción que la emisión** (`sif_subsanar_registro`, security definer): lock
   `FOR UPDATE` de `sif_cadena` (serializa y evita la doble subsanación), huella SQL con la
   fórmula oficial, registro append-only con `subsanacion`/`rechazo_previo`/`subsana_registro_id`,
