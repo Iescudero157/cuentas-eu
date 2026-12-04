@@ -108,7 +108,7 @@ const plans = [
       "Soporte por email",
     ],
     cta: "Contactar ventas",
-    href: "mailto:kuentas@mercadonet.es",
+    href: "mailto:info@milbrotes.com",
     highlighted: false,
   },
 ];
@@ -251,7 +251,7 @@ const jsonLdOrganization = {
   logo: "https://app.kuentas.eu/logo.png",
   contactPoint: {
     "@type": "ContactPoint",
-    email: "kuentas@mercadonet.es",
+    email: "info@milbrotes.com",
     contactType: "customer service",
     availableLanguage: "Spanish",
   },
@@ -771,7 +771,7 @@ export default function LandingPage() {
                 <li><Link href="/privacidad" className="hover:text-white transition">Privacidad</Link></li>
                 <li><Link href="/terminos" className="hover:text-white transition">Términos</Link></li>
                 <li><Link href="/verifactu" className="hover:text-white transition">Declaración responsable Verifactu</Link></li>
-                <li><a href="mailto:kuentas@mercadonet.es" className="hover:text-white transition">kuentas@mercadonet.es</a></li>
+                <li><a href="mailto:info@milbrotes.com" className="hover:text-white transition">info@milbrotes.com</a></li>
               </ul>
             </div>
           </div>

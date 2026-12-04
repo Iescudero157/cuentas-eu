@@ -49,7 +49,7 @@ export default function HerramientasLayout({ children }: { children: React.React
           {" · "}
           <Link href="/blog" className="hover:text-white transition">Blog</Link>
           {" · "}
-          <a href="mailto:kuentas@mercadonet.es" className="hover:text-white transition">kuentas@mercadonet.es</a>
+          <a href="mailto:info@milbrotes.com" className="hover:text-white transition">info@milbrotes.com</a>
         </p>
       </footer>
     </div>

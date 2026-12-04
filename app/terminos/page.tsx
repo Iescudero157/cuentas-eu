@@ -151,7 +151,7 @@ export default function TerminosPage() {
             <h2 className="text-xl font-bold mt-8 mb-3">10. Cancelación y portabilidad</h2>
             <p className="text-brand-muted leading-relaxed">
               Puedes darte de baja en cualquier momento escribiendo a{" "}
-              <a href="mailto:kuentas@mercadonet.es" className="text-brand-blue hover:underline">kuentas@mercadonet.es</a>{" "}
+              <a href="mailto:info@milbrotes.com" className="text-brand-blue hover:underline">info@milbrotes.com</a>{" "}
               desde el email con el que te registraste. La baja de un plan de pago produce efectos al final
               del mes ya pagado; para dejar un plan también basta con no renovarlo (apartado 5). Al cancelar,
               tienes 30 días
@@ -175,7 +175,7 @@ export default function TerminosPage() {
             <h2 className="text-xl font-bold mt-8 mb-3">12. Contacto</h2>
             <p className="text-brand-muted leading-relaxed">
               Para cualquier cuestión sobre estos términos, escribe a{" "}
-              <a href="mailto:kuentas@mercadonet.es" className="text-brand-blue hover:underline">kuentas@mercadonet.es</a>{" "}
+              <a href="mailto:info@milbrotes.com" className="text-brand-blue hover:underline">info@milbrotes.com</a>{" "}
               o a MILBROTES, S.L., Calle Belalcázar, 14, 28006 Madrid.
             </p>
           </section>

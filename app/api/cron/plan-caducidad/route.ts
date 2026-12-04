@@ -17,7 +17,7 @@ export const maxDuration = 60;
 
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? "https://app.kuentas.eu";
 const REMITENTE = "KUENTAS.EU <hola@kuentas.eu>";
-const RESPONDER_A = "kuentas@mercadonet.es"; // kuentas.eu no tiene MX: las respuestas van al contacto publicado
+const RESPONDER_A = "info@milbrotes.com"; // kuentas.eu no tiene MX: las respuestas van al contacto publicado
 
 function avisosActivos(): boolean {
   return process.env.KUENTAS_AVISOS_CADUCIDAD !== "0";

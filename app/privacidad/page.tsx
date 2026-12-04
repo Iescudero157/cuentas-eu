@@ -33,7 +33,7 @@ export default function PrivacidadPage() {
             (artículo 21 de la Ley Orgánica 3/2018, LOPDGDD) y se siguen tratando para las mismas
             finalidades y con la misma base jurídica. Puedes oponerte o pedir su supresión en cualquier
             momento escribiendo a{" "}
-            <a href="mailto:kuentas@mercadonet.es" className="text-brand-blue underline">kuentas@mercadonet.es</a>.
+            <a href="mailto:info@milbrotes.com" className="text-brand-blue underline">info@milbrotes.com</a>.
           </p>
         </section>
 
@@ -47,7 +47,7 @@ export default function PrivacidadPage() {
               <li><strong>Datos registrales:</strong> inscrita en el Registro Mercantil de Madrid, hoja M-899621, inscripción 1.ª</li>
               <li>
                 <strong>Correo electrónico:</strong>{" "}
-                <a href="mailto:kuentas@mercadonet.es" className="text-brand-blue underline">kuentas@mercadonet.es</a>
+                <a href="mailto:info@milbrotes.com" className="text-brand-blue underline">info@milbrotes.com</a>
               </li>
             </ul>
           </section>
@@ -150,7 +150,7 @@ export default function PrivacidadPage() {
             </ul>
             <p className="mt-2">
               Para ejercerlos, escribe a{" "}
-              <a href="mailto:kuentas@mercadonet.es" className="text-brand-blue underline">kuentas@mercadonet.es</a>{" "}
+              <a href="mailto:info@milbrotes.com" className="text-brand-blue underline">info@milbrotes.com</a>{" "}
               o envía una carta a MILBROTES, S.L., Calle Belalcázar, 14, 28006 Madrid. Si consideras que no
               hemos atendido bien tu solicitud, puedes reclamar ante la Agencia Española de Protección de
               Datos (www.aepd.es).
@@ -190,7 +190,7 @@ export default function PrivacidadPage() {
             <h2 className="text-xl font-bold mt-8 mb-3">11. Contacto</h2>
             <p>
               Para cualquier consulta sobre privacidad, escribe a{" "}
-              <a href="mailto:kuentas@mercadonet.es" className="text-brand-blue underline">kuentas@mercadonet.es</a>.
+              <a href="mailto:info@milbrotes.com" className="text-brand-blue underline">info@milbrotes.com</a>.
             </p>
             <p className="mt-2">
               MILBROTES, S.L. · NIF B05772710 · Calle Belalcázar, 14, 28006 Madrid · Inscrita en el

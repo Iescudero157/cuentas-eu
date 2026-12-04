@@ -30,10 +30,10 @@ const TEXTO_AVISO_PAGO: Record<AvisoPago, string> = {
   ok: "Pago recibido: tu plan está activo. Aquí abajo ves hasta cuándo está pagado.",
   pendiente: "Tu pago está pendiente de confirmar. En cuanto se confirme, tu plan se activará solo.",
   error:
-    "Todavía no podemos confirmar tu pago. Si se te ha cobrado, tu plan se activará en cuanto nos llegue la confirmación; si en unos minutos no lo ves, escríbenos a kuentas@mercadonet.es.",
+    "Todavía no podemos confirmar tu pago. Si se te ha cobrado, tu plan se activará en cuanto nos llegue la confirmación; si en unos minutos no lo ves, escríbenos a info@milbrotes.com.",
 };
 
-const MAILTO_PLAN = `mailto:kuentas@mercadonet.es?subject=${encodeURIComponent("Cambio de plan o baja en KUENTAS.EU")}`;
+const MAILTO_PLAN = `mailto:info@milbrotes.com?subject=${encodeURIComponent("Cambio de plan o baja en KUENTAS.EU")}`;
 
 function fechaLarga(fecha: Date): string {
   return new Intl.DateTimeFormat("es-ES", {
@@ -203,7 +203,7 @@ function PlanCard() {
       ) : null}
       <p className="mt-3 text-sm text-brand-muted">
         {estado.contratado === "gratis" ? "Para darte de baja" : "Para cambiar de plan o darte de baja"}, escribe a{" "}
-        <a href={MAILTO_PLAN} className="text-brand-blue hover:underline">kuentas@mercadonet.es</a>{" "}
+        <a href={MAILTO_PLAN} className="text-brand-blue hover:underline">info@milbrotes.com</a>{" "}
         desde el email con el que te registraste.
         {conCaducidad && " Para dejar el plan de pago también basta con no renovarlo."}
         {estado.situacion === "sin_caducidad" && " La baja produce efectos al final del periodo de facturación en curso."}

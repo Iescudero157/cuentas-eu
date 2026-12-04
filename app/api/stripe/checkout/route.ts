@@ -38,7 +38,7 @@ export async function POST(request: Request) {
     if (errorPerfil) throw new Error(`no se pudo leer el perfil: ${errorPerfil.message}`);
     if (!perfil) {
       return NextResponse.json(
-        { error: "No encontramos tu perfil. Escríbenos a kuentas@mercadonet.es." },
+        { error: "No encontramos tu perfil. Escríbenos a info@milbrotes.com." },
         { status: 409 }
       );
     }

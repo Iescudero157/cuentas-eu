@@ -87,7 +87,7 @@ const plans = [
     ],
     cta: "Contactar ventas",
     highlighted: false,
-    href: "mailto:kuentas@mercadonet.es?subject=Plan Business KUENTAS.EU",
+    href: "mailto:info@milbrotes.com?subject=Plan Business KUENTAS.EU",
   },
 ];
 
@@ -320,7 +320,7 @@ export default function PreciosPage() {
             Pago procesado por {CON_STRIPE ? "Stripe" : "el TPV Virtual BBVA (Redsys)"} · Cifrado SSL 256 bits · Factura en EUR · IVA incluido
           </p>
           <p className="text-sm text-brand-muted">
-            <a href="mailto:kuentas@mercadonet.es" className="text-brand-blue hover:underline">
+            <a href="mailto:info@milbrotes.com" className="text-brand-blue hover:underline">
               Contactar soporte
             </a>
             {" · "}

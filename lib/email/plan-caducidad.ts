@@ -68,7 +68,7 @@ export function avisoCaducidadEmail(d: DatosAvisoCaducidad): { subject: string; 
     d.dias > 0
       ? `Si no lo renuevas, mantendrás las funciones de pago hasta el ${finGracia} y después tu cuenta pasará al plan Gratis. Tus datos no se borran.`
       : `Si no lo renuevas antes del ${finGracia}, tu cuenta pasará al plan Gratis. Tus datos no se borran.`,
-    `Si no quieres renovar, no tienes que hacer nada. Para cualquier duda, escribe a kuentas@mercadonet.es.`,
+    `Si no quieres renovar, no tienes que hacer nada. Para cualquier duda, escribe a info@milbrotes.com.`,
   ];
 
   const html = `<!DOCTYPE html>
