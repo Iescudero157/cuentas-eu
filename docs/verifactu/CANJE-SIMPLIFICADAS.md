@@ -101,8 +101,12 @@ Las notas de la simplificada no se copian (llevan marcas internas del TPV).
 ## Publicación
 
 1. Iván aplica la migración en Supabase (copia para pegar: `Kuentas - SQL canje F3 (pegar en Supabase)
-   2026-12-04.sql` en Descargas). Se puede hacer antes de publicar el código.
-2. Versión 1.3.0 el día de la firma (como 82db116): `version` en `sistemaInformaticoKuentas()`, la cadena
+   2026-12-04.sql` en Descargas). Se puede hacer antes de publicar el código. Detrás, la de
+   `20261204110000_sif_rectificada_y_version_eventos.sql` (la rectificada tiene que estar en vigor y la
+   versión del SIF entra en la huella de los eventos; copia: `Kuentas - SQL rectificada en vigor y version
+   de eventos (pegar en Supabase) 2026-12-04.sql`). Sin el canje aplicado, esa segunda se para sin cambiar
+   nada. Las dos, antes de publicar el código: el nuevo pasa `p_version` a `sif_registrar_evento`.
+2. Versión 1.3.0 el día de la firma (como 82db116): `VERSION_SIF` en `registro-alta.ts`, la cadena
    de `v06-anulacion-eventos.test.mjs`, `SUSCRIPCION_DECLARACION` y su historial en
    `DECLARACION-RESPONSABLE.md`. Propuesta de texto: el de la 1.2.0 con una frase más en el apartado d)
    («de facturas completas en sustitución de facturas simplificadas (canje)»), pendiente de decisión.

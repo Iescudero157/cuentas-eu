@@ -31,6 +31,7 @@ import {
   huellaAnulacion,
 } from './huella.ts'
 import { PRODUCTOR_SIF } from './productor-sif.ts'
+import { VERSION_SIF } from './registro-alta.ts'
 
 // ---------------------------------------------------------------------------
 // Tipos
@@ -392,6 +393,9 @@ export async function registrarEventosDeteccion(
       // (SIF_PRODUCTOR_SIN_NIF, migración 20261016100000).
       p_productor_nif: PRODUCTOR_SIF.nif,
       p_datos: datos,
+      // Versión del SIF para la huella del evento, la misma de los registros
+      // (SIF_VERSION si no es válida, migración 20261204110000).
+      p_version: VERSION_SIF,
     })
     if (error) throw new Error(`sif_registrar_evento(${tipo}): ${error.message}`)
   }

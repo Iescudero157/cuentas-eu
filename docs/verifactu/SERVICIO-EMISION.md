@@ -42,6 +42,8 @@ Rectificativas: borrador con `rectifica_invoice_id` (+ `tipo_rectificativa` S/I)
 
 **Actualización 20-nov-2026** (`CUMPLIMIENTO-20261120.md`): una serie por clase de factura (`F` completas, `S` simplificadas, `R` rectificativas, `RS` rectificativas de simplificadas), causa de exención guardada en la factura (`operacion_exenta`) y pantalla de rectificativa y anulación en `/dashboard/facturas`.
 
+**Actualización 4-dic-2026** (migración `20261204110000_sif_rectificada_y_version_eventos.sql`): la factura rectificada tiene que estar en vigor también para la base de datos. `sif_emitir_factura` rechaza con `SIF_RECTIFICADA` la rectificativa de una factura `anulada` o en `borrador` (o sin número fiscal), antes de tocar la cadena y la numeración; antes solo lo impedía la app (`construirBorradorRectificativa`), y quien llamaba a la RPC directamente se lo saltaba. Una factura `rectificada` se puede seguir rectificando (diferencias sucesivas) y una simplificada `sustituida` conserva su mensaje propio (se rectifica su F3). Si una anulación y una rectificativa de la misma factura llegan a la vez, sale la primera y la segunda se rechaza (`SIF_NO_EMITIDA` o `SIF_RECTIFICADA`). Prueba: `supabase/tests/v34-rectificada-version-eventos.test.mjs`.
+
 ## 5. UI (ajuste mínimo, D-11 intacto)
 
 `/dashboard/facturas`: badge **VERI*FACTU** junto al número en facturas emitidas (tooltip con el aviso de inmutabilidad), chip **Anulada**, y nota de inmutabilidad en el menú de acciones. El modo demo no cambia (sin sesión no hay API ni registros).

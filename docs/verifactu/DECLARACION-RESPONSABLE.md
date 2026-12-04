@@ -48,7 +48,8 @@ La declaración se firma directamente con Milbrotes como productor (no se public
 versión con Mercadonet).
 
 **Disciplina de versionado (art. 13.2 RRSIF):** cada nueva versión del componente de
-facturación ⇒ subir `version` en `sistemaInformaticoKuentas()` ⇒ la declaración se reedita
+facturación ⇒ subir `VERSION_SIF` en `registro-alta.ts` (la usa `sistemaInformaticoKuentas()` y,
+desde el 4-dic-2026, también la huella de los eventos internos) ⇒ la declaración se reedita
 sola, pero debe **volver a suscribirse** (fecha/lugar/firmante nuevos) y archivarse la
 anterior (13.3: hay que conservar las declaraciones de TODAS las versiones).
 

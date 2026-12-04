@@ -163,6 +163,14 @@ export interface SistemaInformatico {
 }
 
 /**
+ * Versión del SIF Kuentas: fuente única. Viaja en el bloque SistemaInformatico
+ * de cada registro de alta y de anulación y, desde la migración 20261204110000,
+ * también en la huella de los eventos (sif_registrar_evento, p_version). Una
+ * versión nueva exige su declaración responsable (art. 13 RD 1007/2023).
+ */
+export const VERSION_SIF = '1.2.0'
+
+/**
  * Identificación del SIF Kuentas (datos del productor, SPEC §2.4). El
  * `IdSistemaInformatico` propuesto es `01` [REVISIÓN IVAN: debe coincidir con
  * la declaración responsable de V19]. `numeroInstalacion` es por tenant.
@@ -181,7 +189,7 @@ export function sistemaInformaticoKuentas(
     nif: productor.nif,
     nombreSistemaInformatico: 'Kuentas',
     idSistemaInformatico: '01',
-    version: '1.2.0',
+    version: VERSION_SIF,
     numeroInstalacion,
     tipoUsoPosibleSoloVerifactu: 'S',
     tipoUsoPosibleMultiOT: 'S',

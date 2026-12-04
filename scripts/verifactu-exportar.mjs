@@ -26,6 +26,7 @@ import { createClient } from '@supabase/supabase-js'
 
 import { exportarObligado, verificarZipExport } from '../lib/verifactu/export.ts'
 import { PRODUCTOR_SIF } from '../lib/verifactu/productor-sif.ts'
+import { VERSION_SIF } from '../lib/verifactu/registro-alta.ts'
 
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -132,6 +133,7 @@ async function main() {
       p_tipo_evento: 'export_registros',
       p_productor_nif: PRODUCTOR_SIF.nif,
       p_datos: datos,
+      p_version: VERSION_SIF,
     })
     if (error) console.error(`No se pudo anotar el evento de exportación: ${error.message}`)
     else if (datos.eventos > 0) {
@@ -140,6 +142,7 @@ async function main() {
         p_tipo_evento: 'export_eventos',
         p_productor_nif: PRODUCTOR_SIF.nif,
         p_datos: { origen: 'cli', fichero: resultado.nombreFichero, eventos: datos.eventos },
+        p_version: VERSION_SIF,
       })
       if (e2) console.error(`No se pudo anotar el evento de exportación de eventos: ${e2.message}`)
     }

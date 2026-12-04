@@ -3,6 +3,7 @@ import { createClient as createSupabaseServer } from "@/lib/supabase/server";
 import { createClient as createServiceClient } from "@supabase/supabase-js";
 import { ErrorExport, exportarObligado } from "@/lib/verifactu/export";
 import { PRODUCTOR_SIF } from "@/lib/verifactu/productor-sif";
+import { VERSION_SIF } from "@/lib/verifactu/registro-alta";
 import { limitarTasa, respuesta429 } from "@/lib/verifactu/seguridad-http";
 
 // V16 · Exportación de los registros de facturación del usuario autenticado
@@ -98,6 +99,7 @@ async function registrarEventosExport(
       p_tipo_evento: "export_registros",
       p_productor_nif: PRODUCTOR_SIF.nif,
       p_datos: datos,
+      p_version: VERSION_SIF,
     });
     if ((datos.eventos as number) > 0) {
       await servicio.rpc("sif_registrar_evento", {
@@ -105,6 +107,7 @@ async function registrarEventosExport(
         p_tipo_evento: "export_eventos",
         p_productor_nif: PRODUCTOR_SIF.nif,
         p_datos: { fichero: datos.fichero, eventos: datos.eventos },
+        p_version: VERSION_SIF,
       });
     }
   } catch {

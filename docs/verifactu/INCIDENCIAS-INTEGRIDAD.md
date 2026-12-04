@@ -84,11 +84,20 @@ HTTP para operación: `GET /api/verifactu/integridad[?user=<uuid>&eventos=1]` (B
 
 - Cadena de huellas **propia** por obligado (doc. AEAT huella §3.c, 9 pares `Campo=valor`),
   serializada con advisory lock; misma fórmula que `cadenaEntradaEvento()` de `huella.ts`
-  (verificado SQL ≡ TS en tests). Constantes del bloque SistemaInformatico idénticas a
-  `sistemaInformaticoKuentas()` (Id `01`, versión `1.0.0`). Desde la migración
-  `20261016100000_sif_productor_milbrotes.sql` el NIF del productor ya no está fijado en el SQL
+  (verificado SQL ≡ TS en tests). Id del sistema `01`, como en `sistemaInformaticoKuentas()`. Desde la
+  migración `20261016100000_sif_productor_milbrotes.sql` el NIF del productor ya no está fijado en el SQL
   (era B98407901, Mercadonet): lo pasa el servidor desde `PRODUCTOR_SIF` (Milbrotes S.L.) en
   `p_productor_nif` y la función aborta con `SIF_PRODUCTOR_SIN_NIF` si llega vacío.
+- **Versión del SIF (4-dic-2026, migración `20261204110000_sif_rectificada_y_version_eventos.sql`).**
+  Hasta entonces la huella llevaba `Version=1.0.0` fija, también con la 1.1.0 y la 1.2.0 en producción.
+  Ahora la pasa el servidor en `p_version` desde `VERSION_SIF` (`registro-alta.ts`, la misma que viaja en
+  cada registro), se guarda en `datos.versionSif` y la función aborta con `SIF_VERSION` si llega vacía o
+  mal formada. Si no llega (código anterior, que no la pasa), vale `1.2.0`. Los eventos ya anotados no
+  cambian (append-only). Para rehacer la huella de un evento guardado: `Version` = `datos.versionSif` y, si
+  no existe, `1.0.0`; NIF del productor = `datos.nifProductor` y, si no existe, `B98407901`. La cadena
+  sigue siendo una sola: cada evento encadena con la huella guardada del anterior
+  (`supabase/tests/v34-rectificada-version-eventos.test.mjs` la verifica entera con
+  `verificarCadenaEventos`, eventos anteriores y nuevos).
 - El verificador anota un evento `deteccion_anomalias_registros` (tipo oficial 03) por
   ejecución con `--eventos`, y un `anomalia_registro` (04) por anomalía (tope 50 por
   ejecución), con el detalle interno y el TipoAnomalia oficial en `datos`.
