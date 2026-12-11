@@ -115,7 +115,10 @@ export async function POST(request: Request) {
     return NextResponse.json(
       {
         error: clase.error,
-        message: "Más de 400 € sin nombre y NIF del cliente: la factura completa se hace a mano con sus datos",
+        message:
+          p.pasarela === "por_cobrar"
+            ? "Una factura por cobrar necesita el nombre y un NIF español válido del cliente"
+            : "Más de 400 € sin nombre y NIF del cliente: la factura completa se hace a mano con sus datos",
       },
       { status: 422 }
     );

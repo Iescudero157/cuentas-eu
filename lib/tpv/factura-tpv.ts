@@ -36,7 +36,10 @@ export function usuarioFacturador(idFijado: string | undefined, activasConNif: r
 
 // 'transferencia' (26-nov-2026): cobro ya recibido por transferencia que se factura desde el PC (p. ej. las facturas
 // de 2026 de MERCADONET que se sustituyen por las de VERI*FACTU). El TPV nunca la usa.
-export const PASARELAS_TPV = ['stripe', 'bbva', 'redsys_mercadonet', 'transferencia'] as const
+// 'por_cobrar' (11-dic-2026): factura completa que se emite desde el PC ANTES de cobrar (p. ej. la que pide
+// Publisuites para pagar el saldo de editor). Queda «pendiente», con vencimiento y pago por transferencia.
+// Exige nombre y NIF válido del cliente (nunca simplificada). El TPV nunca la usa.
+export const PASARELAS_TPV = ['stripe', 'bbva', 'redsys_mercadonet', 'transferencia', 'por_cobrar'] as const
 export type PasarelaTpv = (typeof PASARELAS_TPV)[number]
 
 /** Factura simplificada hasta 400 € con el IVA incluido (art. 4.1.a RD 1619/2012). */
@@ -68,6 +71,10 @@ export interface PeticionFacturaTpv {
   /** Venta al por menor (p. ej. Camiseta.Studio): permite la simplificada hasta 3.000 €. */
   minorista?: boolean
   cliente?: ClienteTpv
+  /** Solo 'por_cobrar': fecha de vencimiento, `aaaa-mm-dd` (igual o posterior a `fecha`). */
+  vencimiento?: string
+  /** Solo 'por_cobrar': cómo pagar, tal cual va en la factura (p. ej. «transferencia a la cuenta de … en BBVA»). */
+  nota_pago?: string
 }
 
 export type ResultadoValidacion =
@@ -101,6 +108,15 @@ export function validarPeticion(body: unknown): ResultadoValidacion {
   }
   const concepto = texto(b.concepto, 500)
   if (!concepto) return { ok: false, error: 'falta el concepto' }
+  let vencimiento: string | undefined
+  if (pasarela === 'por_cobrar') {
+    vencimiento = String(b.vencimiento ?? '')
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(vencimiento) || Number.isNaN(Date.parse(vencimiento + 'T00:00:00Z'))) {
+      return { ok: false, error: 'vencimiento no válido (aaaa-mm-dd)' }
+    }
+    if (vencimiento < fecha) return { ok: false, error: 'el vencimiento no puede ser anterior a la fecha' }
+  }
+  const notaPago = pasarela === 'por_cobrar' ? texto(b.nota_pago, 300) : undefined
   const c = (b.cliente && typeof b.cliente === 'object' ? b.cliente : {}) as Record<string, unknown>
   const cliente: ClienteTpv = {
     nombre: texto(c.nombre, 200),
@@ -120,6 +136,8 @@ export function validarPeticion(body: unknown): ResultadoValidacion {
       concepto,
       cliente,
       ...(b.minorista === true ? { minorista: true } : {}),
+      ...(vencimiento ? { vencimiento } : {}),
+      ...(notaPago ? { nota_pago: notaPago } : {}),
     },
   }
 }
@@ -140,6 +158,7 @@ export type ClaseFactura = 'completa' | 'simplificada'
 export function claseFactura(p: PeticionFacturaTpv): { clase: ClaseFactura } | { error: 'datos_cliente_necesarios' } {
   const nif = p.cliente?.nif
   if (p.cliente?.nombre && nif && situacionNifCliente(nif) === 'valido') return { clase: 'completa' }
+  if (p.pasarela === 'por_cobrar') return { error: 'datos_cliente_necesarios' }
   if (p.importe_cent <= (p.minorista ? LIMITE_SIMPLIFICADA_MINORISTA_CENT : LIMITE_SIMPLIFICADA_CENT)) return { clase: 'simplificada' }
   return { error: 'datos_cliente_necesarios' }
 }
@@ -151,7 +170,7 @@ export function claseFactura(p: PeticionFacturaTpv): { clase: ClaseFactura } | {
  */
 export function formaPagoTpv(p: PeticionFacturaTpv): 'transferencia' | 'tarjeta' | 'otro' {
   const metodo = (p.metodo ?? '').toLowerCase()
-  if (p.pasarela === 'transferencia' || metodo === 'transferencia') return 'transferencia'
+  if (p.pasarela === 'transferencia' || p.pasarela === 'por_cobrar' || metodo === 'transferencia') return 'transferencia'
   if (metodo === 'bizum' || metodo === 'paypal') return 'otro'
   return 'tarjeta'
 }
@@ -166,6 +185,7 @@ const NOMBRE_PASARELA: Record<PasarelaTpv, string> = {
   bbva: 'TPV virtual de BBVA',
   redsys_mercadonet: 'TPV virtual de MERCADONET (Redsys)',
   transferencia: 'transferencia bancaria',
+  por_cobrar: 'transferencia bancaria (pendiente de cobro)',
 }
 
 /** Fila de `invoices` (en borrador) para emitirla después con emitirFactura(). */
@@ -175,6 +195,7 @@ export function filaInvoice(p: PeticionFacturaTpv, userId: string, clase: ClaseF
   const { baseCent, cuotaCent, totalCent } = importesIvaIncluido(p.importe_cent)
   const eur = (cent: number) => cent / 100
   const completa = clase === 'completa'
+  const porCobrar = p.pasarela === 'por_cobrar'
   return {
     user_id: userId,
     number: `TPV-${p.pedido}`,
@@ -191,11 +212,13 @@ export function filaInvoice(p: PeticionFacturaTpv, userId: string, clase: ClaseF
     total: eur(totalCent),
     date: hoy,
     ...(p.fecha < hoy ? { fecha_operacion: p.fecha } : {}),
-    due_date: hoy,
-    status: 'cobrada',
+    due_date: porCobrar ? (p.vencimiento as string) : hoy,
+    status: porCobrar ? 'pendiente' : 'cobrada',
     payment_method: formaPagoTpv(p),
-    payment_date: p.fecha,
-    notes: p.pasarela === 'transferencia'
+    payment_date: porCobrar ? null : p.fecha,
+    notes: porCobrar
+      ? `${marcaPedido(p.pedido)} ${p.nota_pago ?? 'Pago por transferencia bancaria.'}`
+      : p.pasarela === 'transferencia'
       ? `${marcaPedido(p.pedido)} Pagada por transferencia bancaria.`
       : `${marcaPedido(p.pedido)} Cobrado por ${NOMBRE_PASARELA[p.pasarela]}${p.metodo ? ` (${p.metodo})` : ''}. Precio con el IVA incluido.`,
   }
