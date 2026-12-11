@@ -3,12 +3,13 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { User, Mail, Phone, Lock, ArrowLeft, AlertCircle, CheckCircle, Loader2 } from "lucide-react";
+import { User, Mail, Phone, Lock, AlertCircle, CheckCircle, Loader2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { invitacionDelAlta } from "@/lib/invitaciones";
 import { fireConversion } from "@/lib/gtag";
 import { apuntarBoletin, BOLETIN_TEXTO, EMPRESAS_TEXTO } from "@/lib/boletin";
 import { codigoSocioDeLaUrl } from "@/lib/socio-ref";
+import VolverRegistro from "@/components/VolverRegistro";
 
 const API = "https://cuentas-eu.vercel.app/api/contact";
 
@@ -127,9 +128,7 @@ export default function RegistroProfesionalPage() {
   return (
     <div className="min-h-screen flex items-center justify-center p-6 bg-brand-gray">
       <div className="w-full max-w-sm">
-        <Link href="/registro" className="inline-flex items-center gap-1.5 text-sm text-brand-muted hover:text-brand-blue transition mb-6">
-          <ArrowLeft className="w-4 h-4" /> Volver
-        </Link>
+        <VolverRegistro />
 
         <div className="bg-white rounded-2xl shadow-sm border border-brand-border/50 p-8">
           {/* Header */}

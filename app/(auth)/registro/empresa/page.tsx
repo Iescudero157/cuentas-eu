@@ -2,12 +2,13 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Building2, Mail, User, Hash, Briefcase, Lock, ArrowLeft, AlertCircle, CheckCircle, Loader2 } from "lucide-react";
+import { Building2, Mail, User, Hash, Briefcase, Lock, AlertCircle, CheckCircle, Loader2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { invitacionDelAlta } from "@/lib/invitaciones";
 import { fireConversion } from "@/lib/gtag";
 import { apuntarBoletin, BOLETIN_TEXTO, EMPRESAS_TEXTO } from "@/lib/boletin";
 import { codigoSocioDeLaUrl } from "@/lib/socio-ref";
+import VolverRegistro from "@/components/VolverRegistro";
 
 const SECTORES = [
   "Tecnología / Software", "Consultoría", "Construcción", "Comercio / Retail",
@@ -136,9 +137,7 @@ export default function RegistroEmpresaPage() {
   return (
     <div className="min-h-screen flex items-center justify-center p-6 bg-brand-gray">
       <div className="w-full max-w-sm">
-        <Link href="/registro" className="inline-flex items-center gap-1.5 text-sm text-brand-muted hover:text-brand-blue transition mb-6">
-          <ArrowLeft className="w-4 h-4" /> Volver
-        </Link>
+        <VolverRegistro />
 
         <div className="bg-white rounded-2xl shadow-sm border border-brand-border/50 p-8">
           <div className="flex items-center gap-3 mb-6">
