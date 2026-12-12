@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { AuthProvider, useAuth } from "@/lib/hooks/useAuth";
+import AvisoCambioResponsable from "@/components/AvisoCambioResponsable";
 
 const navItems = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -189,7 +190,10 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
         </header>
 
         {/* Page content */}
-        <main className="flex-1 overflow-auto p-4 lg:p-8">{children}</main>
+        <main className="flex-1 overflow-auto p-4 lg:p-8">
+          {!isDemo && user && <AvisoCambioResponsable usuarioId={user.id} alta={user.created_at} />}
+          {children}
+        </main>
       </div>
     </div>
   );
