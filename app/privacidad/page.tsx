@@ -21,7 +21,7 @@ export default function PrivacidadPage() {
 
       <main className="max-w-4xl mx-auto px-4 py-12">
         <h1 className="text-3xl font-bold text-brand-text mb-2">Política de Privacidad</h1>
-        <p className="text-brand-muted mb-8">Última actualización: 4 de diciembre de 2026</p>
+        <p className="text-brand-muted mb-8">Última actualización: 13 de diciembre de 2026</p>
 
         <section className="border-l-4 border-brand-blue bg-slate-50 rounded-md px-4 py-3 mb-8 text-sm text-brand-text leading-relaxed">
           <h2 className="font-bold mb-2">Cambio de responsable del tratamiento</h2>
@@ -104,7 +104,22 @@ export default function PrivacidadPage() {
               comerciales. Tus datos pueden ser tratados por:
             </p>
             <ul className="list-disc pl-6 space-y-1 mt-2">
-              <li>Proveedores de infraestructura (Vercel, Supabase) para el alojamiento seguro</li>
+              <li>
+                Proveedores de infraestructura, como encargados del tratamiento: Vercel Inc. (Estados Unidos), que aloja
+                la aplicación, con la transferencia amparada en el Marco de Privacidad de Datos UE-EE. UU. y en las
+                cláusulas contractuales tipo de su{" "}
+                <a href="https://vercel.com/legal/dpa" target="_blank" rel="noopener nofollow" className="text-brand-blue underline">
+                  acuerdo de tratamiento de datos
+                </a>
+                ; y Supabase Pte. Ltd. (Singapur), que aloja la base de datos en servidores de la Unión Europea
+                (Irlanda). Supabase opera también desde Estados Unidos y Singapur y no figura en ese Marco: sus
+                transferencias internacionales se amparan en las cláusulas contractuales tipo de la Comisión Europea
+                (Decisión de Ejecución (UE) 2021/914) de su{" "}
+                <a href="https://supabase.com/legal/dpa" target="_blank" rel="noopener nofollow" className="text-brand-blue underline">
+                  acuerdo de tratamiento de datos
+                </a>
+                . Ambos acuerdos, consultados el 13 de diciembre de 2026.
+              </li>
               <li>OpenAI, para categorizar gastos y extraer los datos de los tickets y facturas que escaneas (OCR)</li>
               <li>Resend, para el envío por correo electrónico de las facturas que tú decides enviar</li>
               <li>
