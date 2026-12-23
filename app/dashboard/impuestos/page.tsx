@@ -5,10 +5,12 @@ import { Calculator, CalendarDays, AlertTriangle, Loader2, Download, FileDown, E
 import { formatCurrency } from "@/lib/utils";
 import { useTransactions } from "@/lib/hooks/useTransactions";
 import { useAuth } from "@/lib/hooks/useAuth";
-import { calculateQuarterlyTax, getCurrentQuarter, getFiscalAlerts } from "@/lib/tax-calculator";
+import { useTaxYear } from "@/lib/hooks/useTaxYear";
+import { getFiscalAlerts } from "@/lib/tax-calculator";
+import type { TaxEstimation } from "@/lib/types";
 
 // ─── PDF-style printable HTML for Modelo 303 ────────────────────────────────
-function buildModelo303HTML(q: ReturnType<typeof calculateQuarterlyTax>, quarter: string, year: number, profile: { name?: string | null; nif?: string | null } | null): string {
+function buildModelo303HTML(q: TaxEstimation, quarter: string, year: number, profile: { name?: string | null; nif?: string | null } | null): string {
   const name = profile?.name ?? "—";
   const nif = profile?.nif ?? "—";
   const today = new Date().toLocaleDateString("es-ES");
@@ -36,7 +38,7 @@ function buildModelo303HTML(q: ReturnType<typeof calculateQuarterlyTax>, quarter
 </head><body>
 <div class="header">
   <div><h1>Previsión 303 — IVA Trimestral (orientativo)</h1><div class="sub">${quarter} ${year}</div></div>
-  <div style="text-align:right"><div style="font-size:20px;font-weight:900">KUENTAS.EU</div><div class="sub">Gestoría IA</div></div>
+  <div style="text-align:right"><div style="font-size:20px;font-weight:900">KUENTAS.EU</div><div class="sub">Software de facturación</div></div>
 </div>
 <div class="body">
   <div class="meta">
@@ -45,13 +47,14 @@ function buildModelo303HTML(q: ReturnType<typeof calculateQuarterlyTax>, quarter
     <div><span>Período</span><strong>${quarter} ${year}</strong></div>
     <div><span>Fecha impresión</span><strong>${today}</strong></div>
   </div>
-  <div class="row"><span class="label">[01] Base imponible IVA repercutido (21%)</span><span class="val">${q.ingresosBrutos.toFixed(2)} €</span></div>
-  <div class="row"><span class="label">[03] Cuota IVA repercutido</span><span class="val">+${q.ivaRepercutido.toFixed(2)} €</span></div>
-  <div class="row"><span class="label">[28] Base imponible IVA soportado deducible</span><span class="val">${q.gastosDeducibles.toFixed(2)} €</span></div>
-  <div class="row"><span class="label">[29] Cuota IVA soportado deducible</span><span class="val">-${q.ivaSoportado.toFixed(2)} €</span></div>
-  <div class="total-row"><span>RESULTADO A INGRESAR / DEVOLVER [46]</span><span class="val">${q.ivaAPagar.toFixed(2)} €</span></div>
+  <div class="row"><span class="label">Base imponible IVA repercutido</span><span class="val">${q.baseConIva.toFixed(2)} €</span></div>
+  <div class="row"><span class="label">[27] Cuota IVA repercutido (devengado)</span><span class="val">+${q.ivaRepercutido.toFixed(2)} €</span></div>
+  <div class="row"><span class="label">Gastos deducibles registrados</span><span class="val">${q.gastosDeducibles.toFixed(2)} €</span></div>
+  <div class="row"><span class="label">[45] Cuota IVA soportado deducible</span><span class="val">-${q.ivaSoportado.toFixed(2)} €</span></div>
+  <div class="total-row"><span>RESULTADO A INGRESAR [46]</span><span class="val">${q.ivaAPagar.toFixed(2)} €</span></div>
   <div class="aeat-note">
     ⚠️ <strong>Importante:</strong> Este documento es orientativo y ha sido generado por KUENTAS.EU con los datos introducidos.
+    Las facturas cuentan por su fecha, cobradas o no (régimen general); el criterio de caja no está contemplado.
     Para presentar el Modelo 303 oficial debes acceder a la <strong>Sede Electrónica de la AEAT</strong> en
     <a href="https://sede.agenciatributaria.gob.es" target="_blank">sede.agenciatributaria.gob.es</a>
     e iniciar sesión con Cl@ve o certificado digital.
@@ -61,7 +64,7 @@ function buildModelo303HTML(q: ReturnType<typeof calculateQuarterlyTax>, quarter
 </body></html>`;
 }
 
-function buildModelo130HTML(q: ReturnType<typeof calculateQuarterlyTax>, quarter: string, year: number, profile: { name?: string | null; nif?: string | null } | null): string {
+function buildModelo130HTML(q: TaxEstimation, quarter: string, year: number, profile: { name?: string | null; nif?: string | null } | null): string {
   const name = profile?.name ?? "—";
   const nif = profile?.nif ?? "—";
   const today = new Date().toLocaleDateString("es-ES");
@@ -89,7 +92,7 @@ function buildModelo130HTML(q: ReturnType<typeof calculateQuarterlyTax>, quarter
 </head><body>
 <div class="header">
   <div><h1>Previsión 130 — IRPF Trimestral (orientativo)</h1><div class="sub">${quarter} ${year}</div></div>
-  <div style="text-align:right"><div style="font-size:20px;font-weight:900">KUENTAS.EU</div><div class="sub">Gestoría IA</div></div>
+  <div style="text-align:right"><div style="font-size:20px;font-weight:900">KUENTAS.EU</div><div class="sub">Software de facturación</div></div>
 </div>
 <div class="body">
   <div class="meta">
@@ -98,12 +101,14 @@ function buildModelo130HTML(q: ReturnType<typeof calculateQuarterlyTax>, quarter
     <div><span>Período</span><strong>${quarter} ${year}</strong></div>
     <div><span>Fecha impresión</span><strong>${today}</strong></div>
   </div>
-  <div class="row"><span class="label">[01] Ingresos computables del trimestre</span><span class="val">${q.ingresosBrutos.toFixed(2)} €</span></div>
-  <div class="row"><span class="label">[02] Gastos fiscalmente deducibles</span><span class="val">-${q.gastosDeducibles.toFixed(2)} €</span></div>
-  <div class="row"><span class="label">[03] Rendimiento neto (01 - 02)</span><span class="val">${q.beneficioNeto.toFixed(2)} €</span></div>
-  <div class="row"><span class="label">[05] Rendimiento neto acumulado ejercicio</span><span class="val">${q.beneficioNeto.toFixed(2)} €</span></div>
-  <div class="row"><span class="label">[07] Cuota a ingresar (20% × rendimiento)</span><span class="val">${q.irpfAPagar.toFixed(2)} €</span></div>
-  <div class="total-row"><span>RESULTADO A INGRESAR [20]</span><span class="val">${q.irpfAPagar.toFixed(2)} €</span></div>
+  <div class="row"><span class="label">[01] Ingresos computables desde el 1 de enero (sin IVA)</span><span class="val">${q.ingresosAcumulados.toFixed(2)} €</span></div>
+  <div class="row"><span class="label">[02] Gastos fiscalmente deducibles desde el 1 de enero</span><span class="val">-${q.gastosAcumulados.toFixed(2)} €</span></div>
+  <div class="row"><span class="label">[03] Rendimiento neto (01 - 02)</span><span class="val">${q.rendimientoAcumulado.toFixed(2)} €</span></div>
+  <div class="row"><span class="label">[04] 20% del rendimiento neto</span><span class="val">${q.cuotaAcumulada.toFixed(2)} €</span></div>
+  <div class="row"><span class="label">[05] Pagos fraccionados de trimestres anteriores (estimados)</span><span class="val">-${q.pagosAnteriores.toFixed(2)} €</span></div>
+  <div class="row"><span class="label">[06] Retenciones soportadas en tus facturas</span><span class="val">-${q.retencionesAcumuladas.toFixed(2)} €</span></div>
+  <div class="row"><span class="label">[07] Pago fraccionado (04 - 05 - 06)</span><span class="val">${q.irpfAPagar.toFixed(2)} €</span></div>
+  <div class="total-row"><span>RESULTADO A INGRESAR [19]</span><span class="val">${q.irpfAPagar.toFixed(2)} €</span></div>
   <div class="aeat-note">
     ⚠️ <strong>Importante:</strong> Este documento es orientativo. Para presentar el Modelo 130 oficial accede a
     <a href="https://sede.agenciatributaria.gob.es" target="_blank">sede.agenciatributaria.gob.es</a>
@@ -114,7 +119,7 @@ function buildModelo130HTML(q: ReturnType<typeof calculateQuarterlyTax>, quarter
 </body></html>`;
 }
 
-function buildModelo100HTML(annualData: { ingresos: number; gastos: number; beneficio: number; irpf: number }, year: number, profile: { name?: string | null; nif?: string | null } | null): string {
+function buildModelo100HTML(annualData: { ingresos: number; gastos: number; beneficio: number; retenciones: number; cuotaRenta: number }, year: number, profile: { name?: string | null; nif?: string | null } | null): string {
   const name = profile?.name ?? "—";
   const nif = profile?.nif ?? "—";
   const today = new Date().toLocaleDateString("es-ES");
@@ -142,7 +147,7 @@ function buildModelo100HTML(annualData: { ingresos: number; gastos: number; bene
 </head><body>
 <div class="header">
   <div><h1>Previsión 100 — Declaración de Renta</h1><div class="sub">Ejercicio ${year} · datos orientativos, no oficial</div></div>
-  <div style="text-align:right"><div style="font-size:20px;font-weight:900">KUENTAS.EU</div><div class="sub">Gestoría IA</div></div>
+  <div style="text-align:right"><div style="font-size:20px;font-weight:900">KUENTAS.EU</div><div class="sub">Software de facturación</div></div>
 </div>
 <div class="body">
   <div class="meta">
@@ -154,8 +159,8 @@ function buildModelo100HTML(annualData: { ingresos: number; gastos: number; bene
   <div class="row"><span class="label">Rendimiento neto actividad económica</span><span class="val">${annualData.beneficio.toFixed(2)} €</span></div>
   <div class="row"><span class="label">Ingresos brutos (facturas emitidas)</span><span class="val">${annualData.ingresos.toFixed(2)} €</span></div>
   <div class="row"><span class="label">Gastos deducibles</span><span class="val">-${annualData.gastos.toFixed(2)} €</span></div>
-  <div class="row"><span class="label">Retenciones IRPF practicadas (estimado)</span><span class="val">${(annualData.ingresos * 0.15).toFixed(2)} €</span></div>
-  <div class="total-row"><span>ESTIMACIÓN IRPF ANUAL (tipo medio 20%)</span><span class="val">${annualData.irpf.toFixed(2)} €</span></div>
+  <div class="row"><span class="label">Retenciones de IRPF soportadas en tus facturas</span><span class="val">${annualData.retenciones.toFixed(2)} €</span></div>
+  <div class="total-row"><span>ESTIMACIÓN IRPF ANUAL (tipo medio 20%, antes de retenciones y pagos a cuenta)</span><span class="val">${annualData.cuotaRenta.toFixed(2)} €</span></div>
   <div class="aeat-note">
     ⚠️ <strong>Datos orientativos.</strong> La declaración de Renta (Modelo 100) se presenta en abril–junio del año siguiente.
     Accede al borrador oficial en <a href="https://sede.agenciatributaria.gob.es" target="_blank">sede.agenciatributaria.gob.es</a>
@@ -177,16 +182,11 @@ function openPrintWindow(html: string) {
 }
 
 export default function ImpuestosPage() {
-  const { transactions, loading } = useTransactions();
+  const { transactions, loading: cargandoMovimientos, error } = useTransactions();
+  const { year, quarters, currentQ, loading: cargandoFacturas, aviso } = useTaxYear(transactions, error);
+  const loading = cargandoMovimientos || cargandoFacturas;
   const { profile } = useAuth();
-  const year = new Date().getFullYear();
-  const currentQ = getCurrentQuarter();
   const alerts = getFiscalAlerts();
-
-  const quarters = useMemo(
-    () => [1, 2, 3, 4].map((q) => calculateQuarterlyTax(transactions, q, year)),
-    [transactions, year]
-  );
 
   const currentQuarterData = quarters[currentQ - 1];
   const annualTax = quarters.reduce((s, q) => s + q.totalImpuestos, 0);
@@ -196,6 +196,8 @@ export default function ImpuestosPage() {
     gastos: quarters.reduce((s, q) => s + q.gastosDeducibles, 0),
     beneficio: quarters.reduce((s, q) => s + q.beneficioNeto, 0),
     irpf: quarters.reduce((s, q) => s + q.irpfAPagar, 0),
+    retenciones: quarters[3].retencionesAcumuladas,
+    cuotaRenta: quarters[3].cuotaAcumulada,
   }), [quarters]);
 
   const handleDownload303 = useCallback(() => {
@@ -270,6 +272,16 @@ export default function ImpuestosPage() {
         </p>
       </div>
 
+      {aviso && (
+        <div className="bg-brand-danger/5 border border-brand-danger/20 rounded-xl p-4 text-sm text-brand-danger">{aviso}</div>
+      )}
+
+      <p className="text-xs text-brand-muted leading-relaxed">
+        Las facturas cuentan por su fecha, estén cobradas o no, como en el régimen general del IVA. Si estás en el
+        criterio de caja, esta previsión no te sirve para el 303. No apuntes como ingreso el cobro de una factura hecha
+        en Kuentas: ya está incluida.
+      </p>
+
       {/* Current quarter highlight */}
       <div className="bg-brand-blue rounded-2xl p-6 text-white">
         <div className="flex items-center gap-2 mb-4">
@@ -319,11 +331,11 @@ export default function ImpuestosPage() {
           </div>
           <div className="space-y-3">
             <div className="flex justify-between text-sm">
-              <span className="text-brand-muted">IVA repercutido (cobrado)</span>
+              <span className="text-brand-muted">IVA repercutido (facturado)</span>
               <span className="font-medium text-brand-success">+{formatCurrency(currentQuarterData.ivaRepercutido)}</span>
             </div>
             <div className="flex justify-between text-sm">
-              <span className="text-brand-muted">IVA soportado (pagado)</span>
+              <span className="text-brand-muted">IVA soportado (gastos)</span>
               <span className="font-medium text-brand-danger">−{formatCurrency(currentQuarterData.ivaSoportado)}</span>
             </div>
             <div className="border-t border-brand-border pt-3 flex justify-between">
@@ -342,7 +354,7 @@ export default function ImpuestosPage() {
               </div>
               <div>
                 <h3 className="font-semibold text-brand-text">Previsión 130 — IRPF Trimestral</h3>
-                <p className="text-xs text-brand-muted">Datos orientativos · 20% del beneficio neto</p>
+                <p className="text-xs text-brand-muted">Datos orientativos · acumulado desde el 1 de enero</p>
               </div>
             </div>
             <button
@@ -355,19 +367,27 @@ export default function ImpuestosPage() {
           </div>
           <div className="space-y-3">
             <div className="flex justify-between text-sm">
-              <span className="text-brand-muted">Ingresos netos</span>
-              <span className="font-medium">{formatCurrency(currentQuarterData.ingresosBrutos)}</span>
+              <span className="text-brand-muted">Ingresos (sin IVA)</span>
+              <span className="font-medium">{formatCurrency(currentQuarterData.ingresosAcumulados)}</span>
             </div>
             <div className="flex justify-between text-sm">
               <span className="text-brand-muted">Gastos deducibles</span>
-              <span className="font-medium text-brand-danger">−{formatCurrency(currentQuarterData.gastosDeducibles)}</span>
+              <span className="font-medium text-brand-danger">−{formatCurrency(currentQuarterData.gastosAcumulados)}</span>
             </div>
             <div className="flex justify-between text-sm">
-              <span className="text-brand-muted">Beneficio neto</span>
-              <span className="font-medium">{formatCurrency(currentQuarterData.beneficioNeto)}</span>
+              <span className="text-brand-muted">20% del rendimiento ({formatCurrency(currentQuarterData.rendimientoAcumulado)})</span>
+              <span className="font-medium">{formatCurrency(currentQuarterData.cuotaAcumulada)}</span>
+            </div>
+            <div className="flex justify-between text-sm">
+              <span className="text-brand-muted">Retenciones ya practicadas</span>
+              <span className="font-medium">−{formatCurrency(currentQuarterData.retencionesAcumuladas)}</span>
+            </div>
+            <div className="flex justify-between text-sm">
+              <span className="text-brand-muted">Pagos de trimestres anteriores (estimados)</span>
+              <span className="font-medium">−{formatCurrency(currentQuarterData.pagosAnteriores)}</span>
             </div>
             <div className="border-t border-brand-border pt-3 flex justify-between">
-              <span className="font-semibold">IRPF a pagar (20%)</span>
+              <span className="font-semibold">IRPF a pagar</span>
               <span className="text-xl font-bold text-brand-success">{formatCurrency(currentQuarterData.irpfAPagar)}</span>
             </div>
           </div>

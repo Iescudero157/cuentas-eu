@@ -29,11 +29,8 @@ const relMonth = (offset: number) => month + offset;
 
 export const demoTransactions: Transaction[] = [
   // --- MES ACTUAL ---
-  { id: genId(), type: "ingreso", description: "Desarrollo web - Restaurante La Tasca", amount: 2500, iva: 525, date: dateStr(relMonth(0), 3), source: "transferencia", client: "Restaurante La Tasca S.L." },
-  { id: genId(), type: "ingreso", description: "Mantenimiento mensual - Clinica Dental Sonrie", amount: 450, iva: 94.5, date: dateStr(relMonth(0), 5), source: "stripe", client: "Clinica Dental Sonrie" },
-  { id: genId(), type: "ingreso", description: "Diseno logo + branding - Startup XYZ", amount: 1800, iva: 378, date: dateStr(relMonth(0), 10), source: "paypal", client: "Startup XYZ" },
-  { id: genId(), type: "ingreso", description: "Landing page - Inmobiliaria Costa", amount: 1200, iva: 252, date: dateStr(relMonth(0), 15), source: "transferencia", client: "Inmobiliaria Costa" },
-  { id: genId(), type: "ingreso", description: "Consultoria UX - Banco Digital", amount: 3200, iva: 672, date: dateStr(relMonth(0), 18), source: "wise", client: "Banco Digital S.A." },
+  { id: genId(), type: "ingreso", description: "Cobro factura FACT-2026-001 — Restaurante La Tasca S.L.", amount: 2650, iva: 525, date: dateStr(relMonth(0), 3), source: "transferencia", client: "Restaurante La Tasca S.L." },
+  { id: genId(), type: "ingreso", description: "Cobro factura FACT-2026-003 — Clinica Dental Sonrie", amount: 477, iva: 94.5, date: dateStr(relMonth(0), 5), source: "stripe", client: "Clinica Dental Sonrie" },
 
   { id: genId(), type: "gasto", description: "Figma Pro (anual prorrateado)", amount: 12, iva: 2.52, date: dateStr(relMonth(0), 1), source: "stripe", category: "software", aiCategorized: true },
   { id: genId(), type: "gasto", description: "GitHub Copilot", amount: 10, iva: 2.1, date: dateStr(relMonth(0), 1), source: "stripe", category: "software", aiCategorized: true },
@@ -49,7 +46,7 @@ export const demoTransactions: Transaction[] = [
   { id: genId(), type: "gasto", description: "Seguro RC profesional", amount: 45, iva: 0, date: dateStr(relMonth(0), 20), source: "banco", category: "seguros", aiCategorized: false },
 
   // --- MES -1 ---
-  { id: genId(), type: "ingreso", description: "App movil - Farmacia Online", amount: 4500, iva: 945, date: dateStr(relMonth(-1), 2), source: "transferencia", client: "Farmacia Online S.L." },
+  { id: genId(), type: "ingreso", description: "Cobro factura FACT-2025-048 — Farmacia Online S.L.", amount: 4770, iva: 945, date: dateStr(relMonth(-1), 2), source: "transferencia", client: "Farmacia Online S.L." },
   { id: genId(), type: "ingreso", description: "SEO + Web - Abogado Martinez", amount: 1500, iva: 315, date: dateStr(relMonth(-1), 8), source: "stripe", client: "Despacho Martinez & Asociados" },
   { id: genId(), type: "ingreso", description: "Mantenimiento - Clinica Dental Sonrie", amount: 450, iva: 94.5, date: dateStr(relMonth(-1), 5), source: "stripe", client: "Clinica Dental Sonrie" },
   { id: genId(), type: "ingreso", description: "Diseno UI Kit - Agencia Pixel", amount: 2200, iva: 462, date: dateStr(relMonth(-1), 20), source: "paypal", client: "Agencia Pixel" },

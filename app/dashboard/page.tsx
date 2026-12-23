@@ -7,10 +7,14 @@ import {
 } from "recharts";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { useTransactions } from "@/lib/hooks/useTransactions";
+import { useTaxYear } from "@/lib/hooks/useTaxYear";
 import { getFiscalAlerts } from "@/lib/tax-calculator";
 
 export default function DashboardPage() {
-  const { transactions, loading } = useTransactions();
+  const { transactions, loading, error } = useTransactions();
+  // La misma previsión que la pantalla Impuestos
+  const impuestos = useTaxYear(transactions, error);
+  const trimestre = impuestos.quarters[impuestos.currentQ - 1];
   const alerts = getFiscalAlerts();
 
   const now = new Date();
@@ -29,8 +33,7 @@ export default function DashboardPage() {
       .filter((t) => t.type === "gasto")
       .reduce((s, t) => s + t.amount, 0);
     const beneficio = ingresos - gastos;
-    const impuestosEstimados = Math.max(0, beneficio * 0.3);
-    return { ingresos, gastos, beneficio, impuestosEstimados };
+    return { ingresos, gastos, beneficio };
   }, [transactions, currentYear, currentMonth]);
 
   const monthlyData = useMemo(() => {
@@ -89,15 +92,15 @@ export default function DashboardPage() {
       bg: "bg-brand-blue/10",
     },
     {
-      label: "Impuestos estimados",
-      value: formatCurrency(stats.impuestosEstimados),
+      label: "Impuestos del trimestre",
+      value: formatCurrency(trimestre.totalImpuestos),
       icon: Calculator,
       color: "text-brand-warning",
       bg: "bg-brand-warning/10",
     },
   ];
 
-  if (loading) {
+  if (loading || impuestos.loading) {
     return (
       <div className="flex items-center justify-center h-64">
         <Loader2 className="w-8 h-8 animate-spin text-brand-blue" />
@@ -185,19 +188,23 @@ export default function DashboardPage() {
             <div className="text-center p-4 rounded-xl bg-brand-warning/5">
               <p className="text-sm text-brand-muted mb-1">Deberías reservar</p>
               <p className="text-3xl font-bold text-brand-warning">
-                {formatCurrency(stats.impuestosEstimados)}
+                {formatCurrency(trimestre.totalImpuestos)}
               </p>
               <p className="text-xs text-brand-muted mt-1">este trimestre</p>
             </div>
             <div className="space-y-3">
               <div className="flex justify-between text-sm">
                 <span className="text-brand-muted">IVA (Modelo 303)</span>
-                <span className="font-medium">{formatCurrency(stats.impuestosEstimados * 0.6)}</span>
+                <span className="font-medium">{formatCurrency(trimestre.ivaAPagar)}</span>
               </div>
               <div className="flex justify-between text-sm">
                 <span className="text-brand-muted">IRPF (Modelo 130)</span>
-                <span className="font-medium">{formatCurrency(stats.impuestosEstimados * 0.4)}</span>
+                <span className="font-medium">{formatCurrency(trimestre.irpfAPagar)}</span>
               </div>
+              <p className="text-xs text-brand-muted">
+                Previsión orientativa con tus facturas emitidas, cobradas o no, y los gastos registrados.
+              </p>
+              {impuestos.aviso && <p className="text-xs text-brand-danger">{impuestos.aviso}</p>}
             </div>
           </div>
         </div>

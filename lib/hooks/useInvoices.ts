@@ -101,6 +101,7 @@ export function useInvoices(): UseInvoicesReturn {
         irpfRate: Number(inv.irpf_rate),
         total: Number(inv.total),
         date: inv.date as string,
+        fechaOperacion: (inv.fecha_operacion || undefined) as string | undefined,
         dueDate: (inv.due_date || inv.date) as string,
         status: (inv.status || "pendiente") as Invoice["status"],
         paymentMethod: (inv.payment_method || undefined) as Invoice["paymentMethod"],

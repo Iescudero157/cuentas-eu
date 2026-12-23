@@ -45,6 +45,8 @@ export interface Invoice {
   irpfRate: number;
   total: number;
   date: string;
+  /** Fecha de la operación, solo si es distinta de la de la factura. */
+  fechaOperacion?: string;
   dueDate: string;
   status: InvoiceStatus;
   paymentMethod?: PaymentMethod;  // forma de cobro
@@ -79,9 +81,20 @@ export interface TaxEstimation {
   ivaRepercutido: number;
   ivaSoportado: number;
   ivaAPagar: number;
+  /** Base de las operaciones con cuota de IVA. */
+  baseConIva: number;
   ingresosBrutos: number;
   gastosDeducibles: number;
   beneficioNeto: number;
+  /** Retenciones de IRPF soportadas en las facturas del trimestre. */
+  retenciones: number;
+  // Modelo 130: acumulado desde el 1 de enero hasta el final del trimestre
+  ingresosAcumulados: number;
+  gastosAcumulados: number;
+  rendimientoAcumulado: number;
+  cuotaAcumulada: number;
+  retencionesAcumuladas: number;
+  pagosAnteriores: number;
   irpfAPagar: number;
   totalImpuestos: number;
 }

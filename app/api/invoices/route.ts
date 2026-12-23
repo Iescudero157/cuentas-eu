@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { emitirFactura, ErrorEmision } from "@/lib/verifactu/emision";
 import { ErrorValidacionRegistro } from "@/lib/verifactu/registro-alta";
-import { normalizarNif, situacionNifCliente, validarExencion } from "@/lib/verifactu/factura-fiscal";
+import { normalizarNif, situacionNifCliente, validarExencion, validarNifFactura } from "@/lib/verifactu/factura-fiscal";
 import { planEfectivo } from "@/lib/plan";
 import { anioDeFecha, fechaHoyEspana, siguienteNumeroFactura, validarFechaOperacion } from "@/lib/invoices/numeracion";
 
@@ -95,6 +95,15 @@ export async function POST(request: Request) {
       { error: "exencion_invalida", message: exencion.error },
       { status: 422 }
     );
+  }
+  // NIF del cliente: se valida al guardar, con VERI*FACTU activo o no (23-dic-2026).
+  const nifFactura = validarNifFactura(
+    client_nif,
+    Math.round((Number(subtotal ?? 0) + Number(iva ?? 0)) * 100) / 100,
+    body.actividad_art_4_2 === true
+  );
+  if (!nifFactura.ok) {
+    return NextResponse.json({ error: "nif_cliente", message: nifFactura.error }, { status: 422 });
   }
   // El NIF español válido se guarda en su forma canónica (sin espacios ni guiones).
   const nifCliente =

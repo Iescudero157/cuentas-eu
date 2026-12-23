@@ -372,3 +372,39 @@ export const TIPOS_RECTIFICATIVA: readonly InfoTipoRectificativa[] = Object.free
 export const LIMITE_SIMPLIFICADA_GENERAL = 400
 /** Art. 4.2: importe máximo, IVA incluido, en las actividades que enumera (comercio al por menor, hostelería, transporte de personas…). */
 export const LIMITE_SIMPLIFICADA_ART_4_2 = 3000
+
+export type NifFacturaValidado = { ok: true } | { ok: false; error: string }
+
+/**
+ * ¿Puede guardarse una factura nueva con este NIF de cliente? Se aplica con VERI*FACTU activo o no: un NIF
+ * escrito tiene que ser válido y, sin NIF, la factura es simplificada y tiene límite de importe (art. 4 RD
+ * 1619/2012). Entre 400 € y 3.000 € el usuario confirma que su actividad es una de las del art. 4.2.
+ */
+export function validarNifFactura(
+  nif: string | null | undefined,
+  totalConIva: number,
+  actividadArt42: boolean
+): NifFacturaValidado {
+  const situacion = situacionNifCliente(nif)
+  if (situacion === 'valido') return { ok: true }
+  if (situacion === 'invalido') {
+    return {
+      ok: false,
+      error:
+        'El NIF del cliente no es un NIF español válido. Corrígelo o déjalo vacío para hacer una factura simplificada. ' +
+        'Kuentas todavía no admite documentos de identificación extranjeros (NIF-IVA, pasaporte…).',
+    }
+  }
+  if (totalConIva > LIMITE_SIMPLIFICADA_ART_4_2) {
+    return { ok: false, error: 'Sin NIF del cliente la factura no puede superar los 3.000 € (IVA incluido): indica su NIF.' }
+  }
+  if (totalConIva > LIMITE_SIMPLIFICADA_GENERAL && !actividadArt42) {
+    return {
+      ok: false,
+      error:
+        'Sin NIF del cliente la factura no puede superar los 400 € (IVA incluido): indica su NIF o confirma que tu ' +
+        'actividad es una de las del art. 4.2 del Reglamento de facturación.',
+    }
+  }
+  return { ok: true }
+}

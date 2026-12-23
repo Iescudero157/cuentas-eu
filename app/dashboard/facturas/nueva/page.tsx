@@ -20,6 +20,7 @@ import {
   mencionExencion,
   situacionNifCliente,
   validarExencion,
+  validarNifFactura,
 } from "@/lib/verifactu/factura-fiscal";
 import { fechaHoyEspana } from "@/lib/invoices/numeracion";
 import { calcularImportes } from "@/lib/invoices/importes";
@@ -121,6 +122,8 @@ export default function NuevaFacturaPage() {
   // Con IVA al 0 %: causa de exención (lista L10 de VERI*FACTU) y precepto concreto
   const [operacionExenta, setOperacionExenta] = useState("");
   const [exencionDetalle, setExencionDetalle] = useState("");
+  // Sin NIF y entre 400 € y 3.000 €: el usuario confirma que su actividad es del art. 4.2
+  const [actividadArt42, setActividadArt42] = useState(false);
   const [irpfRate, setIrpfRate] = useState(15);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("transferencia");
   const [daysUntilDue, setDaysUntilDue] = useState(30);
@@ -247,7 +250,7 @@ export default function NuevaFacturaPage() {
     ? mencionExencion(operacionExenta, exencionDetalle)
     : "";
   const nifSituacion = situacionNifCliente(clientNif);
-  const totalConIva = subtotal + iva;
+  const totalConIva = Math.round((subtotal + iva) * 100) / 100;
 
   const existingInvoices = loadData<Invoice[]>("kuentas_facturas", []);
   const nextSeq = existingInvoices.length + 6;
@@ -275,6 +278,11 @@ export default function NuevaFacturaPage() {
     setSaveError("");
     if (!exencion.ok) {
       setSaveError(exencion.error);
+      return;
+    }
+    const nifFactura = validarNifFactura(clientNif, totalConIva, actividadArt42);
+    if (!nifFactura.ok) {
+      setSaveError(nifFactura.error);
       return;
     }
     setSaving(true);
@@ -324,6 +332,7 @@ export default function NuevaFacturaPage() {
             operacion_exenta: invoice.operacionExenta || null,
             exencion_detalle: invoice.exencionDetalle || null,
             fecha_operacion: fechaOperacion || null,
+            actividad_art_4_2: actividadArt42,
           }),
         });
         const data = await res.json().catch(() => null);
@@ -566,10 +575,23 @@ export default function NuevaFacturaPage() {
               <p className="text-xs text-brand-warning leading-relaxed">
                 Esta factura supera los {LIMITE_SIMPLIFICADA_GENERAL} € sin NIF del cliente
                 {totalConIva > LIMITE_SIMPLIFICADA_ART_4_2
-                  ? ` y los ${LIMITE_SIMPLIFICADA_ART_4_2.toLocaleString("es-ES")} €: como simplificada no puede emitirse con VERI*FACTU. Indica el NIF del cliente.`
-                  : ": comprueba que tu actividad está entre las del art. 4.2 o indica el NIF del cliente."}
+                  ? ` y los ${LIMITE_SIMPLIFICADA_ART_4_2.toLocaleString("es-ES")} €: no puede guardarse. Indica el NIF del cliente.`
+                  : ": indica el NIF del cliente o confirma que tu actividad es del art. 4.2."}
               </p>
             )}
+            {nifSituacion === "vacio" &&
+              totalConIva > LIMITE_SIMPLIFICADA_GENERAL &&
+              totalConIva <= LIMITE_SIMPLIFICADA_ART_4_2 && (
+                <label className="flex items-start gap-2 text-xs text-brand-text cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={actividadArt42}
+                    onChange={(e) => setActividadArt42(e.target.checked)}
+                    className="mt-0.5"
+                  />
+                  Mi actividad es una de las del art. 4.2 (comercio al por menor, hostelería, transporte de personas…).
+                </label>
+              )}
             {nifSituacion === "invalido" && (
               <p className="text-xs text-brand-danger leading-relaxed">
                 Ese NIF no es un NIF español válido. Corrígelo o déjalo vacío. Kuentas todavía no admite documentos
