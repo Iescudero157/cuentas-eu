@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/lib/hooks/useAuth";
 import { formatCurrency } from "@/lib/utils";
+import { desgloseTicket, separarIva, TIPO_IVA_POR_DEFECTO } from "@/lib/invoices/desglose-importado";
 
 // ─── CSV types & parser ───────────────────────────────────────────────────────
 
@@ -176,6 +177,7 @@ function ImportarContent() {
   // ── CSV state ──
   const [rows, setRows] = useState<ParsedRow[]>([]);
   const [fileName, setFileName] = useState("");
+  const [ivaCsv, setIvaCsv] = useState(TIPO_IVA_POR_DEFECTO);
   const [importing, setImporting] = useState(false);
   const [importResult, setImportResult] = useState<{ success: number; errors: number } | null>(null);
 
@@ -231,17 +233,16 @@ function ImportarContent() {
           success++;
           continue;
         }
+        // El extracto trae importes con el IVA incluido; se guardan la base y la cuota
+        const { base, iva } = separarIva(row.amount, ivaCsv);
         const res = await fetch("/api/transactions", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             type: row.type,
             description: row.description,
-            amount: row.amount,
-            iva:
-              row.type === "ingreso"
-                ? row.amount * 0.21
-                : (row.amount * 0.21) / 1.21,
+            amount: base,
+            iva,
             date: row.date,
             source: "banco",
             category: row.category || null,
@@ -315,8 +316,7 @@ function ImportarContent() {
         return;
       }
 
-      const amount = editableOcr.total ?? editableOcr.subtotal ?? 0;
-      const ivaAmount = editableOcr.iva_amount ?? 0;
+      const { base, iva } = desgloseTicket(editableOcr, ocrResult ?? {});
 
       const res = await fetch("/api/transactions", {
         method: "POST",
@@ -325,8 +325,8 @@ function ImportarContent() {
           type: scanType,
           description:
             editableOcr.description || editableOcr.vendor || "Sin descripción",
-          amount,
-          iva: ivaAmount,
+          amount: base,
+          iva,
           date: editableOcr.date || new Date().toISOString().slice(0, 10),
           source: "efectivo",
           category: editableOcr.category || null,
@@ -357,6 +357,8 @@ function ImportarContent() {
     setScanError(null);
     setSaveOcrResult(null);
   }
+
+  const desgloseOcr = desgloseTicket(editableOcr, ocrResult ?? {});
 
   // ─── CSV derived ──────────────────────────────────────────────────────────
 
@@ -494,6 +496,28 @@ function ImportarContent() {
                     )}
                   </button>
                 </div>
+              </div>
+
+              <div className="bg-white rounded-xl p-4 border border-brand-border/50 shadow-sm space-y-2">
+                <label className="flex items-center gap-3 text-sm font-medium text-brand-text">
+                  IVA incluido en los importes
+                  <select
+                    value={ivaCsv}
+                    onChange={(e) => setIvaCsv(Number(e.target.value))}
+                    className="px-3 py-1.5 border border-brand-border rounded-lg text-sm font-normal"
+                  >
+                    <option value={21}>21%</option>
+                    <option value={10}>10%</option>
+                    <option value={4}>4%</option>
+                    <option value={0}>0% (sin IVA)</option>
+                  </select>
+                </label>
+                <p className="text-xs text-brand-muted leading-relaxed">
+                  Se guarda la base sin IVA y la cuota aparte: 121,00 € al 21% son 100,00 € de base y 21,00 € de IVA. El
+                  tipo se aplica a todo el archivo: importa por separado los movimientos sin IVA (cuota de autónomos,
+                  seguros, comisiones…) o con otro tipo. Quita del archivo los cobros de facturas hechas en Kuentas: ya
+                  cuentan en la previsión de impuestos.
+                </p>
               </div>
 
               {importResult && (
@@ -788,7 +812,7 @@ function ImportarContent() {
                       <div className="flex items-center px-4 py-3 gap-4">
                         <span className="text-xs text-brand-muted w-24 shrink-0">IVA (%)</span>
                         <select
-                          value={editableOcr.iva_rate ?? 21}
+                          value={editableOcr.iva_rate ?? TIPO_IVA_POR_DEFECTO}
                           onChange={(e) => setEditableOcr((p) => ({ ...p, iva_rate: parseInt(e.target.value) }))}
                           className="flex-1 text-brand-text bg-transparent border-b border-brand-border/50 focus:border-brand-blue outline-none py-0.5"
                         >
@@ -797,6 +821,12 @@ function ImportarContent() {
                           <option value={10}>10%</option>
                           <option value={21}>21%</option>
                         </select>
+                      </div>
+                      <div className="flex items-center px-4 py-3 gap-4">
+                        <span className="text-xs text-brand-muted w-24 shrink-0">Se guardará</span>
+                        <span className="text-brand-text">
+                          Base {formatCurrency(desgloseOcr.base)} + IVA {formatCurrency(desgloseOcr.iva)}
+                        </span>
                       </div>
                       {/* Type */}
                       <div className="flex items-center px-4 py-3 gap-4">
