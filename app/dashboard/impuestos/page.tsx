@@ -1,12 +1,12 @@
 "use client";
 
-import { useMemo, useCallback } from "react";
+import { useMemo, useCallback, useState } from "react";
 import { Calculator, CalendarDays, AlertTriangle, Loader2, Download, FileDown, ExternalLink } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
 import { useTransactions } from "@/lib/hooks/useTransactions";
 import { useAuth } from "@/lib/hooks/useAuth";
 import { useTaxYear } from "@/lib/hooks/useTaxYear";
-import { getFiscalAlerts, textoDificilJustificacion } from "@/lib/tax-calculator";
+import { getFiscalAlerts, nombrePeriodo, textoDificilJustificacion, textoPeriodo, type VistaFiscal } from "@/lib/tax-calculator";
 import type { TaxEstimation } from "@/lib/types";
 
 // ─── PDF-style printable HTML for Modelo 303 ────────────────────────────────
@@ -193,7 +193,14 @@ function openPrintWindow(html: string) {
 
 export default function ImpuestosPage() {
   const { transactions, loading: cargandoMovimientos, error } = useTransactions();
-  const { year, quarters, currentQ, loading: cargandoFacturas, aviso, sin130 } = useTaxYear(transactions, error);
+  const { periodos, trimestres, loading: cargandoFacturas, aviso, sin130 } = useTaxYear(transactions, error);
+  // Mientras se puede presentar el trimestre anterior, la pantalla se abre en él; si no, en el trimestre en curso
+  const [elegida, setElegida] = useState<VistaFiscal | null>(null);
+  const vista = elegida ?? (periodos.enPlazo ? "anterior" : "enCurso");
+  const { year, trimestre: currentQ } = periodos[vista];
+  const quarters = trimestres[vista];
+  const etiqueta =
+    vista === "enCurso" ? "Trimestre actual" : periodos.enPlazo ? "Trimestre que se presenta" : "Trimestre anterior";
   const loading = cargandoMovimientos || cargandoFacturas;
   const { profile } = useAuth();
   const alerts = getFiscalAlerts(undefined, { sin130 });
@@ -246,7 +253,7 @@ export default function ImpuestosPage() {
             className="flex flex-col items-start gap-0.5 border border-brand-border text-brand-text px-4 py-2 rounded-lg hover:bg-brand-gray text-sm font-medium transition"
           >
             <span className="flex items-center gap-2"><FileDown className="w-4 h-4" /> Previsión 303</span>
-            <span className="text-[10px] text-brand-muted font-normal pl-6">Datos orientativos · IVA trimestral</span>
+            <span className="text-[10px] text-brand-muted font-normal pl-6">Datos orientativos · IVA del {nombrePeriodo(periodos[vista])}</span>
           </button>
           {!sin130 && (
             <>
@@ -255,14 +262,14 @@ export default function ImpuestosPage() {
                 className="flex flex-col items-start gap-0.5 border border-brand-border text-brand-text px-4 py-2 rounded-lg hover:bg-brand-gray text-sm font-medium transition"
               >
                 <span className="flex items-center gap-2"><FileDown className="w-4 h-4" /> Previsión 130</span>
-                <span className="text-[10px] text-brand-muted font-normal pl-6">Datos orientativos · IRPF trimestral</span>
+                <span className="text-[10px] text-brand-muted font-normal pl-6">Datos orientativos · IRPF del {nombrePeriodo(periodos[vista])}</span>
               </button>
               <button
                 onClick={handleDownload100}
                 className="flex flex-col items-start gap-0.5 border border-brand-border text-brand-text px-4 py-2 rounded-lg hover:bg-brand-gray text-sm font-medium transition"
               >
                 <span className="flex items-center gap-2"><FileDown className="w-4 h-4" /> Previsión 100</span>
-                <span className="text-[10px] text-brand-muted font-normal pl-6">Datos orientativos · Renta anual</span>
+                <span className="text-[10px] text-brand-muted font-normal pl-6">Datos orientativos · Renta de {year}</span>
               </button>
             </>
           )}
@@ -296,11 +303,32 @@ export default function ImpuestosPage() {
         en Kuentas: ya está incluida. Si arrastras IVA a compensar del año anterior, réstalo: aquí no consta.
       </p>
 
-      {/* Current quarter highlight */}
+      {/* Trimestre que se ve: de él salen las cifras, la tabla anual y los resúmenes imprimibles */}
+      <div className="bg-white rounded-xl p-4 border border-brand-border/50 shadow-sm flex flex-col sm:flex-row sm:items-center gap-3">
+        <div role="group" aria-label="Trimestre que quieres ver" className="flex gap-2 shrink-0">
+          {(["anterior", "enCurso"] as const).map((v) => (
+            <button
+              key={v}
+              onClick={() => setElegida(v)}
+              aria-pressed={vista === v}
+              className={`px-4 py-2 rounded-lg border text-sm font-medium transition ${
+                vista === v
+                  ? "bg-brand-blue border-brand-blue text-white"
+                  : "border-brand-border text-brand-text hover:bg-brand-gray"
+              }`}
+            >
+              {nombrePeriodo(periodos[v])}
+            </button>
+          ))}
+        </div>
+        <p className="text-sm text-brand-text" aria-live="polite">{textoPeriodo(periodos, vista)}</p>
+      </div>
+
+      {/* Selected quarter highlight */}
       <div className="bg-brand-blue rounded-2xl p-6 text-white">
         <div className="flex items-center gap-2 mb-4">
           <Calculator className="w-5 h-5" />
-          <h3 className="font-semibold">Trimestre actual — {currentQuarterData.quarter}</h3>
+          <h3 className="font-semibold">{etiqueta} — {currentQuarterData.quarter} {year}</h3>
         </div>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           <div>
@@ -472,7 +500,9 @@ export default function ImpuestosPage() {
                   <td className="px-6 py-3 font-medium">
                     {q.quarter}
                     {i === currentQ - 1 && (
-                      <span className="ml-2 text-xs bg-brand-blue/10 text-brand-blue px-2 py-0.5 rounded-full">Actual</span>
+                      <span className="ml-2 text-xs bg-brand-blue/10 text-brand-blue px-2 py-0.5 rounded-full">
+                        {vista === "enCurso" ? "Actual" : periodos.enPlazo ? "Se presenta ahora" : "Anterior"}
+                      </span>
                     )}
                   </td>
                   <td className="px-6 py-3 text-right">{formatCurrency(q.ingresosBrutos)}</td>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import Link from "next/link";
 import { TrendingUp, TrendingDown, Wallet, Calculator, AlertTriangle, Clock, Loader2 } from "lucide-react";
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend,
@@ -8,13 +9,16 @@ import {
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { useTransactions } from "@/lib/hooks/useTransactions";
 import { useTaxYear } from "@/lib/hooks/useTaxYear";
-import { getFiscalAlerts } from "@/lib/tax-calculator";
+import { fechaLarga, getFiscalAlerts, nombrePeriodo } from "@/lib/tax-calculator";
 
 export default function DashboardPage() {
   const { transactions, loading, error } = useTransactions();
   // La misma previsión que la pantalla Impuestos
   const impuestos = useTaxYear(transactions, error);
-  const trimestre = impuestos.quarters[impuestos.currentQ - 1];
+  const { enCurso, anterior, enPlazo, limite } = impuestos.periodos;
+  const trimestre = impuestos.trimestres.enCurso[enCurso.trimestre - 1];
+  // En enero, abril, julio y octubre, el trimestre que se presenta es el anterior: sin él, la tarjeta diría 0 €
+  const porPresentar = enPlazo ? impuestos.trimestres.anterior[anterior.trimestre - 1] : null;
   const alerts = getFiscalAlerts(undefined, { sin130: impuestos.sin130 });
 
   const now = new Date();
@@ -97,6 +101,7 @@ export default function DashboardPage() {
       icon: Calculator,
       color: "text-brand-warning",
       bg: "bg-brand-warning/10",
+      nota: porPresentar && `${nombrePeriodo(anterior)}, que se presenta ahora: ${formatCurrency(porPresentar.totalImpuestos)}`,
     },
   ];
 
@@ -126,6 +131,7 @@ export default function DashboardPage() {
               </div>
             </div>
             <p className="text-2xl font-bold text-brand-text">{kpi.value}</p>
+            {kpi.nota && <p className="text-xs text-brand-muted mt-1">{kpi.nota}</p>}
           </div>
         ))}
       </div>
@@ -190,7 +196,7 @@ export default function DashboardPage() {
               <p className="text-3xl font-bold text-brand-warning">
                 {formatCurrency(trimestre.totalImpuestos)}
               </p>
-              <p className="text-xs text-brand-muted mt-1">este trimestre</p>
+              <p className="text-xs text-brand-muted mt-1">este trimestre ({nombrePeriodo(enCurso)})</p>
             </div>
             <div className="space-y-3">
               <div className="flex justify-between text-sm">
@@ -202,6 +208,13 @@ export default function DashboardPage() {
                   <span className="text-brand-muted">IRPF (Modelo 130)</span>
                   <span className="font-medium">{formatCurrency(trimestre.irpfAPagar)}</span>
                 </div>
+              )}
+              {porPresentar && (
+                <p className="text-sm text-brand-text">
+                  Aparte, el {nombrePeriodo(anterior)} se presenta hasta el {fechaLarga(limite)}:{" "}
+                  <span className="font-semibold">{formatCurrency(porPresentar.totalImpuestos)}</span>.{" "}
+                  <Link href="/dashboard/impuestos" className="text-brand-blue hover:underline">Ver e imprimir</Link>
+                </p>
               )}
               <p className="text-xs text-brand-muted">
                 Previsión orientativa con tus facturas emitidas, cobradas o no, y los gastos registrados.

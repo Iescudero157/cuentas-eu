@@ -57,13 +57,10 @@ export function dificilJustificacion(rendimientoAcumulado: number, year: number,
   return redondear(Math.min(rendimientoAcumulado * porcentaje, tope));
 }
 
-/**
- * Qué son esos gastos, para la pantalla. En 2027 se sigue diciendo la regla del 4T de 2026: ese pago se presenta en
- * enero, cuando la pantalla ya enseña el año nuevo.
- */
+/** Qué son esos gastos, para la pantalla, con la regla del año que se está viendo. */
 export function textoDificilJustificacion(year: number): string {
   const general = "Los gastos de difícil justificación son el 5 % del rendimiento, con un máximo de 2.000 € al año";
-  return year === 2026 || year === 2027
+  return year === 2026
     ? `${general}; en el cuarto trimestre de 2026, el 10 % y 3.000 € (Real Decreto-ley 43/2026).`
     : `${general}.`;
 }
@@ -201,12 +198,62 @@ function siguienteLaborable(fecha: string): string {
   return d.toISOString().slice(0, 10);
 }
 
+/** Último día para presentar el 303 y el 130 de cada trimestre; el del 4T cae en el año siguiente. */
+const FIN_DE_PLAZO = [[1, "04-20"], [2, "07-20"], [3, "10-20"], [4, "01-30"]] as const;
+
+export interface PeriodoFiscal {
+  year: number;
+  trimestre: number;
+}
+
+/** Qué trimestre se está viendo: el de hoy o el anterior, que es el que se presenta. */
+export type VistaFiscal = "enCurso" | "anterior";
+
+export interface PeriodosFiscales extends Record<VistaFiscal, PeriodoFiscal> {
+  /** Último día para presentar el trimestre anterior (aaaa-mm-dd). */
+  limite: string;
+  /** Hoy todavía se puede presentar el trimestre anterior. Su plazo empieza el día 1, con el trimestre nuevo. */
+  enPlazo: boolean;
+}
+
+export function periodosFiscales(hoy: string = fechaHoyEspana()): PeriodosFiscales {
+  const year = Number(hoy.slice(0, 4));
+  const trimestre = getCurrentQuarter(hoy);
+  const anterior = trimestre === 1 ? { year: year - 1, trimestre: 4 } : { year, trimestre: trimestre - 1 };
+  const limite = siguienteLaborable(`${year}-${FIN_DE_PLAZO[anterior.trimestre - 1][1]}`);
+  return { enCurso: { year, trimestre }, anterior, limite, enPlazo: hoy <= limite };
+}
+
+/** «4T de 2026». */
+export function nombrePeriodo(p: PeriodoFiscal): string {
+  return `${p.trimestre}T de ${p.year}`;
+}
+
+/** «1 de febrero de 2027». */
+export function fechaLarga(fecha: string): string {
+  return new Date(`${fecha}T00:00:00Z`).toLocaleDateString("es-ES", {
+    day: "numeric", month: "long", year: "numeric", timeZone: "UTC",
+  });
+}
+
+/** La frase que dice qué trimestre se está viendo y, si toca, hasta cuándo se presenta. */
+export function textoPeriodo(p: PeriodosFiscales, vista: VistaFiscal): string {
+  const viendo = `Estás viendo el ${nombrePeriodo(p[vista])}`;
+  const limite = fechaLarga(p.limite);
+  if (vista === "anterior") {
+    return p.enPlazo ? `${viendo}: se presenta hasta el ${limite}.` : `${viendo}: su plazo terminó el ${limite}.`;
+  }
+  return `${viendo}, el trimestre en curso.${
+    p.enPlazo ? ` El ${nombrePeriodo(p.anterior)} se presenta hasta el ${limite}.` : ""
+  }`;
+}
+
 /** Plazos de los próximos 90 días. Los del 4T y el 390 vencen en enero del año siguiente al ejercicio. */
 export function getFiscalAlerts(hoy: string = fechaHoyEspana(), opciones: OpcionesPrevision = {}): FiscalAlert[] {
   const year = Number(hoy.slice(0, 4));
 
   const plazos = [year - 1, year].flatMap((ej) => [
-    ...([[1, "04-20"], [2, "07-20"], [3, "10-20"], [4, "01-30"]] as const).flatMap(([q, dia]) => {
+    ...FIN_DE_PLAZO.flatMap(([q, dia]) => {
       const fecha = `${q === 4 ? ej + 1 : ej}-${dia}`;
       return [
         { modelo: "303", description: `IVA trimestral (${q}T ${ej})`, fecha },

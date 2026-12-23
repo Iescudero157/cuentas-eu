@@ -52,11 +52,11 @@ export default function CookieConsent() {
                 <h3 className="font-semibold text-brand-text text-sm">Cookies y privacidad</h3>
                 <p className="text-xs text-brand-muted mt-1 leading-relaxed">
                   Usamos cookies esenciales para el funcionamiento de la app.
-                  Puedes aceptar cookies analiticas opcionales para ayudarnos a mejorar.
-                  Mas informacion en nuestra{" "}
-                  <Link href="/privacidad" className="text-brand-blue hover:underline">politica de privacidad</Link>
+                  Puedes aceptar cookies analíticas opcionales para ayudarnos a mejorar.
+                  Más información en nuestra{" "}
+                  <Link href="/privacidad" className="text-brand-blue hover:underline">política de privacidad</Link>
                   {" "}y{" "}
-                  <Link href="/terminos" className="text-brand-blue hover:underline">terminos de servicio</Link>.
+                  <Link href="/terminos" className="text-brand-blue hover:underline">términos de servicio</Link>.
                 </p>
               </div>
               <button onClick={() => accept("essential")} className="shrink-0 text-brand-muted hover:text-brand-text">
