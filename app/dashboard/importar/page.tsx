@@ -732,8 +732,8 @@ function ImportarContent() {
                       <div className="flex items-center px-4 py-3 gap-4">
                         <span className="text-xs text-brand-muted w-24 shrink-0">Tipo</span>
                         <select
-                          value={editableOcr.type ?? "gasto"}
-                          onChange={(e) => setEditableOcr((p) => ({ ...p, type: e.target.value as "ingreso" | "gasto" }))}
+                          value={scanType}
+                          onChange={(e) => setScanType(e.target.value as "ingreso" | "gasto")}
                           className="flex-1 text-brand-text bg-transparent border-b border-brand-border/50 focus:border-brand-blue outline-none py-0.5"
                         >
                           <option value="gasto">Gasto</option>
@@ -765,6 +765,13 @@ function ImportarContent() {
                         </span>
                       </div>
                     </div>
+
+                    {scanType === "gasto" && editableOcr.deductible === false && (
+                      <p className="text-xs text-brand-danger bg-brand-danger/5 rounded-lg px-3 py-2">
+                        Si guardas este gasto, la previsión del 303 y del 130 lo restará como los demás. Si no es
+                        deducible, no lo guardes aquí.
+                      </p>
+                    )}
 
                     {ocrResult.notes && (
                       <p className="text-xs text-brand-muted bg-brand-gray rounded-lg px-3 py-2">

@@ -53,6 +53,7 @@ interface Columnas {
   cargo: number;
   abono: number;
   tipo: number;
+  total: number;
 }
 
 function separadorDe(linea: string): string {
@@ -78,7 +79,10 @@ function columnasDeCabecera(linea: string): Columnas | null {
     cargo: buscar(CARGOS),
     abono: buscar(ABONOS),
     tipo: buscar(TIPOS),
+    total: cabeceras.length,
   };
+  // «Valor» suele ser la fecha valor: con cargos y abonos en sus columnas no es el importe
+  if (c.importe !== -1 && cabeceras[c.importe] === "valor" && (c.cargo !== -1 || c.abono !== -1)) c.importe = -1;
   const hayImporte = c.importe !== -1 || c.cargo !== -1 || c.abono !== -1;
   return c.fecha !== -1 && c.concepto !== -1 && hayImporte ? c : null;
 }
@@ -133,7 +137,9 @@ export function parseCSV(text: string): ParsedRow[] {
   const filas = lines.slice(inicio).map((line) => columnasCsv(line, c.separador));
   const columnasDeImporte = c.importe !== -1 ? [c.importe] : [c.cargo, c.abono].filter((i) => i !== -1);
   const decimal = decimalDeColumna(filas.flatMap((cols) => columnasDeImporte.map((i) => cols[i] ?? "")));
-  const leer = (cols: string[], i: number) => (i === -1 ? 0 : leerImporte(cols[i] ?? "", decimal) || 0);
+  // Una fecha en la columna del importe no es un importe
+  const leer = (cols: string[], i: number) =>
+    i === -1 || fechaDeExtracto(cols[i] ?? "") ? 0 : leerImporte(cols[i] ?? "", decimal) || 0;
 
   return filas.map((cols) => {
     // Con cargo y abono separados, el cargo es un gasto lleve o no el signo
@@ -163,7 +169,9 @@ export function parseCSV(text: string): ParsedRow[] {
     const description = cols[c.concepto] || "";
     const parsedDate = fechaDeExtracto(date);
 
-    const valid = !!parsedDate && !!description && amount > 0;
+    // Con más datos que columnas («-60,50» sin comillas en un CSV de comas) el importe leído no es de fiar
+    const sobran = cols.slice(c.total).some((v) => v !== "");
+    const valid = !!parsedDate && !!description && amount > 0 && !sobran;
     return {
       date: parsedDate || date,
       description,

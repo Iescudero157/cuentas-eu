@@ -244,6 +244,7 @@ export default function OnboardingPage() {
               >
                 <option value={15}>15% - General (más de 3 años como autónomo)</option>
                 <option value={7}>7% - Reducido (primeros 3 años de actividad)</option>
+                <option value={0}>0% - Sin retención (sociedades, comercio y otras actividades no profesionales)</option>
               </select>
             </div>
             <div className="bg-brand-blue/5 rounded-xl p-4 text-sm text-brand-muted">

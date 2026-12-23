@@ -28,9 +28,22 @@ export interface OpcionesPrevision {
   sin130?: boolean;
 }
 
-/** NIF de una entidad (sociedad, comunidad de bienes, asociación…): empieza por una letra que no es K, L, M, X, Y ni Z. */
+/** El NIF en mayúsculas, sin espacios ni guiones ni el prefijo ES del NIF-IVA. */
+function nifLimpio(nif: string | null | undefined): string {
+  return (nif ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "").replace(/^ES(?=[A-Z0-9]{9}$)/, "");
+}
+
+/**
+ * NIF de una entidad (sociedad, comunidad de bienes, asociación…): una letra que no es K, L, M, X, Y ni Z, siete
+ * cifras y el control. Un texto que no tiene esa forma no convierte a un autónomo en sociedad.
+ */
 export function esPersonaJuridica(nif: string | null | undefined): boolean {
-  return /^[A-HJNP-SUVW]/.test((nif ?? "").toUpperCase().replace(/[^A-Z0-9]/g, ""));
+  return /^[A-HJNP-SUVW]\d{7}[0-9A-J]$/.test(nifLimpio(nif));
+}
+
+/** Comunidad de bienes (E) o sociedad civil (J): sus facturas pueden llevar retención de IRPF (art. 89.2 LIRPF). */
+export function esComunidadOSociedadCivil(nif: string | null | undefined): boolean {
+  return esPersonaJuridica(nif) && /^[EJ]/.test(nifLimpio(nif));
 }
 
 /**
@@ -43,6 +56,18 @@ export function dificilJustificacion(rendimientoAcumulado: number, year: number,
   const [porcentaje, tope] = year === 2026 && trimestre === 4 ? [0.1, 3000] : [0.05, 2000];
   return redondear(Math.min(rendimientoAcumulado * porcentaje, tope));
 }
+
+/**
+ * Qué son esos gastos, para la pantalla. En 2027 se sigue diciendo la regla del 4T de 2026: ese pago se presenta en
+ * enero, cuando la pantalla ya enseña el año nuevo.
+ */
+export function textoDificilJustificacion(year: number): string {
+  const general = "Los gastos de difícil justificación son el 5 % del rendimiento, con un máximo de 2.000 € al año";
+  return year === 2026 || year === 2027
+    ? `${general}; en el cuarto trimestre de 2026, el 10 % y 3.000 € (Real Decreto-ley 43/2026).`
+    : `${general}.`;
+}
+
 const COBRO_DE_FACTURA = /^Cobro factura .+ — /;
 
 export type FacturaFiscal = Pick<

@@ -6,7 +6,7 @@ import { formatCurrency } from "@/lib/utils";
 import { useTransactions } from "@/lib/hooks/useTransactions";
 import { useAuth } from "@/lib/hooks/useAuth";
 import { useTaxYear } from "@/lib/hooks/useTaxYear";
-import { getFiscalAlerts } from "@/lib/tax-calculator";
+import { getFiscalAlerts, textoDificilJustificacion } from "@/lib/tax-calculator";
 import type { TaxEstimation } from "@/lib/types";
 
 // ─── PDF-style printable HTML for Modelo 303 ────────────────────────────────
@@ -66,13 +66,6 @@ function buildModelo303HTML(q: TaxEstimation, quarter: string, year: number, pro
 </div>
 <div class="footer">Generado por KUENTAS.EU — estimación orientativa, no sustituye la presentación en la AEAT</div>
 </body></html>`;
-}
-
-/** Qué son los gastos de difícil justificación, con el porcentaje del año que se enseña. */
-function textoDificilJustificacion(year: number): string {
-  return year === 2026
-    ? "Los gastos de difícil justificación son el 5 % del rendimiento, con un máximo de 2.000 € al año; en el cuarto trimestre de 2026, el 10 % y 3.000 € (Real Decreto-ley 43/2026)."
-    : "Los gastos de difícil justificación son el 5 % del rendimiento, con un máximo de 2.000 € al año.";
 }
 
 const TEXTO_FUERA_DEL_130 =
@@ -404,7 +397,8 @@ export default function ImpuestosPage() {
             <p className="text-sm text-brand-muted leading-relaxed">
               Las sociedades y demás entidades no presentan el modelo 130 ni la declaración de la Renta: son de los
               autónomos (personas físicas). El pago fraccionado del Impuesto sobre Sociedades (modelo 202) no se
-              calcula aquí.
+              calcula aquí. En una comunidad de bienes, o en una sociedad civil que no pague ese impuesto, cada socio
+              presenta el 130 por su parte del beneficio.
             </p>
           ) : (
           <div className="space-y-3">
