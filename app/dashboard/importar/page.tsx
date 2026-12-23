@@ -21,6 +21,7 @@ import {
 import { useAuth } from "@/lib/hooks/useAuth";
 import { formatCurrency } from "@/lib/utils";
 import { desgloseTicket, separarIva, TIPO_IVA_POR_DEFECTO } from "@/lib/invoices/desglose-importado";
+import { columnasCsv, decimalDeColumna, leerImporte } from "@/lib/invoices/importe-csv";
 
 // ─── CSV types & parser ───────────────────────────────────────────────────────
 
@@ -43,9 +44,7 @@ function parseCSV(text: string): ParsedRow[] {
 
   const header = lines[0].toLowerCase();
   const separator = header.includes("\t") ? "\t" : header.includes(";") ? ";" : ",";
-  const headers = lines[0]
-    .split(separator)
-    .map((h) => h.trim().toLowerCase().replace(/"/g, ""));
+  const headers = columnasCsv(lines[0], separator).map((h) => h.toLowerCase());
 
   const dateIdx = headers.findIndex((h) =>
     ["fecha", "date", "f.valor", "f. valor"].includes(h)
@@ -72,14 +71,13 @@ function parseCSV(text: string): ParsedRow[] {
     ];
   }
 
-  return lines.slice(1).map((line) => {
-    const cols = line.split(separator).map((c) => c.trim().replace(/^"|"$/g, ""));
-    const rawAmount = (cols[amountIdx] || "0")
-      .replace(/\./g, "")
-      .replace(",", ".")
-      .replace(/[^\d.-]/g, "");
-    const amount = Math.abs(parseFloat(rawAmount) || 0);
-    const isNegative = rawAmount.startsWith("-") || parseFloat(rawAmount) < 0;
+  const filas = lines.slice(1).map((line) => columnasCsv(line, separator));
+  const decimal = decimalDeColumna(filas.map((cols) => cols[amountIdx] ?? ""));
+
+  return filas.map((cols) => {
+    const importe = leerImporte(cols[amountIdx] ?? "", decimal) || 0;
+    const amount = Math.abs(importe);
+    const isNegative = importe < 0;
 
     let type: "ingreso" | "gasto" = isNegative ? "gasto" : "ingreso";
     if (typeIdx !== -1) {
