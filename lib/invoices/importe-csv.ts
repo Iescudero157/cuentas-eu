@@ -38,7 +38,8 @@ export function leerImporte(texto: string, decimal: Separador): number {
     .replace(",", ".");
   if (!/\d/.test(cifras)) return NaN;
   const n = Number(cifras);
-  return /[-−]/.test(texto) ? -n : n;
+  // Negativo: guion (también el tipográfico), delante o detrás, o el importe entre paréntesis
+  return /[-−–]/.test(texto) || /^\s*\(.*\)\s*$/.test(texto) ? -n : n;
 }
 
 /** Columnas de una línea de CSV: el separador dentro de un campo entre comillas («"12,50"») no corta. */

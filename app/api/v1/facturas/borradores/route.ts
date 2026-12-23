@@ -6,6 +6,7 @@
 import { NextResponse } from 'next/server'
 import { errorApi, leerJson, rutaApi } from '@/lib/api-v1/contexto'
 import { validarBorrador, type ClienteBorrador } from '@/lib/api-v1/borrador'
+import { retencionPorDefecto } from '@/lib/invoices/retencion-perfil'
 import { borradorPublico } from '@/lib/api-v1/mapeo'
 import { fechaHoyEspana } from '@/lib/invoices/numeracion'
 
@@ -37,7 +38,9 @@ export const POST = rutaApi('/facturas/borradores', 'kuentas:borradores', async 
     if (!c) return errorApi(422, 'cliente', 'Cliente no encontrado en esta cuenta')
     guardado = { id: c.id, nombre: c.name, nif: c.nif ?? null, direccion: c.address ?? null, email: c.email ?? null }
   }
-  const r = validarBorrador(entrada, guardado, fechaHoyEspana())
+  // Sin irpf_tipo, la retención es la del perfil (la misma que devuelve /perfil), no un 15 % fijo
+  const { data: perfil } = await svc.from('profiles').select('nif, retencion_irpf').eq('id', userId).maybeSingle()
+  const r = validarBorrador(entrada, guardado, fechaHoyEspana(), retencionPorDefecto(perfil))
   if (!r.ok) return errorApi(422, r.error, r.mensaje)
 
   const { count } = await svc

@@ -51,10 +51,14 @@ function buildModelo303HTML(q: TaxEstimation, quarter: string, year: number, pro
   <div class="row"><span class="label">[27] Cuota IVA repercutido (devengado)</span><span class="val">+${q.ivaRepercutido.toFixed(2)} €</span></div>
   <div class="row"><span class="label">Gastos deducibles registrados</span><span class="val">${q.gastosDeducibles.toFixed(2)} €</span></div>
   <div class="row"><span class="label">[45] Cuota IVA soportado deducible</span><span class="val">-${q.ivaSoportado.toFixed(2)} €</span></div>
-  <div class="total-row"><span>RESULTADO A INGRESAR [46]</span><span class="val">${q.ivaAPagar.toFixed(2)} €</span></div>
+  <div class="row"><span class="label">[46] Resultado del trimestre (27 - 45)</span><span class="val">${q.ivaResultado.toFixed(2)} €</span></div>
+  ${q.ivaCompensado > 0 ? `<div class="row"><span class="label">[78] Cuotas a compensar de trimestres anteriores de ${year} (estimadas)</span><span class="val">-${q.ivaCompensado.toFixed(2)} €</span></div>` : ""}
+  <div class="total-row"><span>RESULTADO A INGRESAR [71]</span><span class="val">${q.ivaAPagar.toFixed(2)} €</span></div>
+  ${q.ivaACompensar > 0 ? `<div class="row"><span class="label">Queda a tu favor, a compensar más adelante${q.quarter.startsWith("Q4") ? " o a devolver" : ""}</span><span class="val">${q.ivaACompensar.toFixed(2)} €</span></div>` : ""}
   <div class="aeat-note">
     ⚠️ <strong>Importante:</strong> Este documento es orientativo y ha sido generado por KUENTAS.EU con los datos introducidos.
     Las facturas cuentan por su fecha, cobradas o no (régimen general); el criterio de caja no está contemplado.
+    Si arrastras cuotas a compensar del año anterior, réstalas: aquí no constan.
     Para presentar el Modelo 303 oficial debes acceder a la <strong>Sede Electrónica de la AEAT</strong> en
     <a href="https://sede.agenciatributaria.gob.es" target="_blank">sede.agenciatributaria.gob.es</a>
     e iniciar sesión con Cl@ve o certificado digital.
@@ -63,6 +67,16 @@ function buildModelo303HTML(q: TaxEstimation, quarter: string, year: number, pro
 <div class="footer">Generado por KUENTAS.EU — estimación orientativa, no sustituye la presentación en la AEAT</div>
 </body></html>`;
 }
+
+/** Qué son los gastos de difícil justificación, con el porcentaje del año que se enseña. */
+function textoDificilJustificacion(year: number): string {
+  return year === 2026
+    ? "Los gastos de difícil justificación son el 5 % del rendimiento, con un máximo de 2.000 € al año; en el cuarto trimestre de 2026, el 10 % y 3.000 € (Real Decreto-ley 43/2026)."
+    : "Los gastos de difícil justificación son el 5 % del rendimiento, con un máximo de 2.000 € al año.";
+}
+
+const TEXTO_FUERA_DEL_130 =
+  "No se descuenta la minoración de 25 a 100 € por trimestre de quien tuvo un rendimiento de 12.000 € o menos el año anterior. Si el año pasado al menos el 70 % de tus ingresos profesionales llevó retención, no tienes que presentar el 130.";
 
 function buildModelo130HTML(q: TaxEstimation, quarter: string, year: number, profile: { name?: string | null; nif?: string | null } | null): string {
   const name = profile?.name ?? "—";
@@ -109,8 +123,11 @@ function buildModelo130HTML(q: TaxEstimation, quarter: string, year: number, pro
   <div class="row"><span class="label">[06] Retenciones soportadas en tus facturas</span><span class="val">-${q.retencionesAcumuladas.toFixed(2)} €</span></div>
   <div class="row"><span class="label">[07] Pago fraccionado (04 - 05 - 06)</span><span class="val">${q.irpfAPagar.toFixed(2)} €</span></div>
   <div class="total-row"><span>RESULTADO A INGRESAR [19]</span><span class="val">${q.irpfAPagar.toFixed(2)} €</span></div>
+  <div class="row"><span class="label">En estimación directa simplificada: gastos de difícil justificación que se suman a [02]</span><span class="val">-${q.dificilJustificacion.toFixed(2)} €</span></div>
+  <div class="row"><span class="label">Resultado a ingresar en ese caso</span><span class="val">${q.irpfAPagarSimplificada.toFixed(2)} €</span></div>
   <div class="aeat-note">
-    ⚠️ <strong>Importante:</strong> Este documento es orientativo. Para presentar el Modelo 130 oficial accede a
+    ⚠️ <strong>Importante:</strong> Este documento es orientativo. ${textoDificilJustificacion(year)}
+    ${TEXTO_FUERA_DEL_130} Para presentar el Modelo 130 oficial accede a
     <a href="https://sede.agenciatributaria.gob.es" target="_blank">sede.agenciatributaria.gob.es</a>
     con Cl@ve PIN o certificado digital.
   </div>
@@ -183,10 +200,10 @@ function openPrintWindow(html: string) {
 
 export default function ImpuestosPage() {
   const { transactions, loading: cargandoMovimientos, error } = useTransactions();
-  const { year, quarters, currentQ, loading: cargandoFacturas, aviso } = useTaxYear(transactions, error);
+  const { year, quarters, currentQ, loading: cargandoFacturas, aviso, sin130 } = useTaxYear(transactions, error);
   const loading = cargandoMovimientos || cargandoFacturas;
   const { profile } = useAuth();
-  const alerts = getFiscalAlerts();
+  const alerts = getFiscalAlerts(undefined, { sin130 });
 
   const currentQuarterData = quarters[currentQ - 1];
   const annualTax = quarters.reduce((s, q) => s + q.totalImpuestos, 0);
@@ -238,20 +255,24 @@ export default function ImpuestosPage() {
             <span className="flex items-center gap-2"><FileDown className="w-4 h-4" /> Previsión 303</span>
             <span className="text-[10px] text-brand-muted font-normal pl-6">Datos orientativos · IVA trimestral</span>
           </button>
-          <button
-            onClick={handleDownload130}
-            className="flex flex-col items-start gap-0.5 border border-brand-border text-brand-text px-4 py-2 rounded-lg hover:bg-brand-gray text-sm font-medium transition"
-          >
-            <span className="flex items-center gap-2"><FileDown className="w-4 h-4" /> Previsión 130</span>
-            <span className="text-[10px] text-brand-muted font-normal pl-6">Datos orientativos · IRPF trimestral</span>
-          </button>
-          <button
-            onClick={handleDownload100}
-            className="flex flex-col items-start gap-0.5 border border-brand-border text-brand-text px-4 py-2 rounded-lg hover:bg-brand-gray text-sm font-medium transition"
-          >
-            <span className="flex items-center gap-2"><FileDown className="w-4 h-4" /> Previsión 100</span>
-            <span className="text-[10px] text-brand-muted font-normal pl-6">Datos orientativos · Renta anual</span>
-          </button>
+          {!sin130 && (
+            <>
+              <button
+                onClick={handleDownload130}
+                className="flex flex-col items-start gap-0.5 border border-brand-border text-brand-text px-4 py-2 rounded-lg hover:bg-brand-gray text-sm font-medium transition"
+              >
+                <span className="flex items-center gap-2"><FileDown className="w-4 h-4" /> Previsión 130</span>
+                <span className="text-[10px] text-brand-muted font-normal pl-6">Datos orientativos · IRPF trimestral</span>
+              </button>
+              <button
+                onClick={handleDownload100}
+                className="flex flex-col items-start gap-0.5 border border-brand-border text-brand-text px-4 py-2 rounded-lg hover:bg-brand-gray text-sm font-medium transition"
+              >
+                <span className="flex items-center gap-2"><FileDown className="w-4 h-4" /> Previsión 100</span>
+                <span className="text-[10px] text-brand-muted font-normal pl-6">Datos orientativos · Renta anual</span>
+              </button>
+            </>
+          )}
         </div>
       </div>
 
@@ -279,7 +300,7 @@ export default function ImpuestosPage() {
       <p className="text-xs text-brand-muted leading-relaxed">
         Las facturas cuentan por su fecha, estén cobradas o no, como en el régimen general del IVA. Si estás en el
         criterio de caja, esta previsión no te sirve para el 303. No apuntes como ingreso el cobro de una factura hecha
-        en Kuentas: ya está incluida.
+        en Kuentas: ya está incluida. Si arrastras IVA a compensar del año anterior, réstalo: aquí no consta.
       </p>
 
       {/* Current quarter highlight */}
@@ -338,10 +359,24 @@ export default function ImpuestosPage() {
               <span className="text-brand-muted">IVA soportado (gastos)</span>
               <span className="font-medium text-brand-danger">−{formatCurrency(currentQuarterData.ivaSoportado)}</span>
             </div>
+            {currentQuarterData.ivaCompensado > 0 && (
+              <div className="flex justify-between text-sm">
+                <span className="text-brand-muted">A compensar de trimestres anteriores de {year}</span>
+                <span className="font-medium">−{formatCurrency(currentQuarterData.ivaCompensado)}</span>
+              </div>
+            )}
             <div className="border-t border-brand-border pt-3 flex justify-between">
               <span className="font-semibold">A pagar a Hacienda</span>
               <span className="text-xl font-bold text-brand-blue">{formatCurrency(currentQuarterData.ivaAPagar)}</span>
             </div>
+            {currentQuarterData.ivaACompensar > 0 && (
+              <p className="text-xs text-brand-muted">
+                Te quedan {formatCurrency(currentQuarterData.ivaACompensar)} a tu favor:{" "}
+                {currentQ === 4
+                  ? "en el cuarto trimestre puedes pedir la devolución o dejarlos a compensar."
+                  : "se restan en los trimestres siguientes."}
+              </p>
+            )}
           </div>
         </div>
 
@@ -365,6 +400,13 @@ export default function ImpuestosPage() {
               <Download className="w-4 h-4" />
             </button>
           </div>
+          {sin130 ? (
+            <p className="text-sm text-brand-muted leading-relaxed">
+              Las sociedades y demás entidades no presentan el modelo 130 ni la declaración de la Renta: son de los
+              autónomos (personas físicas). El pago fraccionado del Impuesto sobre Sociedades (modelo 202) no se
+              calcula aquí.
+            </p>
+          ) : (
           <div className="space-y-3">
             <div className="flex justify-between text-sm">
               <span className="text-brand-muted">Ingresos (sin IVA)</span>
@@ -390,7 +432,18 @@ export default function ImpuestosPage() {
               <span className="font-semibold">IRPF a pagar</span>
               <span className="text-xl font-bold text-brand-success">{formatCurrency(currentQuarterData.irpfAPagar)}</span>
             </div>
+            <div className="flex justify-between text-sm">
+              <span className="text-brand-muted">
+                En estimación directa simplificada (restando {formatCurrency(currentQuarterData.dificilJustificacion)} de
+                gastos de difícil justificación)
+              </span>
+              <span className="font-medium text-brand-success">{formatCurrency(currentQuarterData.irpfAPagarSimplificada)}</span>
+            </div>
+            <p className="text-xs text-brand-muted leading-relaxed">
+              {textoDificilJustificacion(year)} {TEXTO_FUERA_DEL_130}
+            </p>
           </div>
+          )}
         </div>
       </div>
 
@@ -398,12 +451,14 @@ export default function ImpuestosPage() {
       <div className="bg-white rounded-xl border border-brand-border/50 shadow-sm overflow-hidden">
         <div className="p-6 border-b border-brand-border flex items-center justify-between">
           <h3 className="font-semibold text-brand-text">Resumen anual {year}</h3>
-          <button
-            onClick={handleDownload100}
-            className="flex items-center gap-2 text-sm text-brand-muted hover:text-brand-text transition"
-          >
-            <FileDown className="w-4 h-4" /> Previsión 100 (datos orientativos)
-          </button>
+          {!sin130 && (
+            <button
+              onClick={handleDownload100}
+              className="flex items-center gap-2 text-sm text-brand-muted hover:text-brand-text transition"
+            >
+              <FileDown className="w-4 h-4" /> Previsión 100 (datos orientativos)
+            </button>
+          )}
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">

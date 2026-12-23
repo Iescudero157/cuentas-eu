@@ -15,7 +15,7 @@ export default function DashboardPage() {
   // La misma previsión que la pantalla Impuestos
   const impuestos = useTaxYear(transactions, error);
   const trimestre = impuestos.quarters[impuestos.currentQ - 1];
-  const alerts = getFiscalAlerts();
+  const alerts = getFiscalAlerts(undefined, { sin130: impuestos.sin130 });
 
   const now = new Date();
   const currentYear = now.getFullYear();
@@ -197,10 +197,12 @@ export default function DashboardPage() {
                 <span className="text-brand-muted">IVA (Modelo 303)</span>
                 <span className="font-medium">{formatCurrency(trimestre.ivaAPagar)}</span>
               </div>
-              <div className="flex justify-between text-sm">
-                <span className="text-brand-muted">IRPF (Modelo 130)</span>
-                <span className="font-medium">{formatCurrency(trimestre.irpfAPagar)}</span>
-              </div>
+              {!impuestos.sin130 && (
+                <div className="flex justify-between text-sm">
+                  <span className="text-brand-muted">IRPF (Modelo 130)</span>
+                  <span className="font-medium">{formatCurrency(trimestre.irpfAPagar)}</span>
+                </div>
+              )}
               <p className="text-xs text-brand-muted">
                 Previsión orientativa con tus facturas emitidas, cobradas o no, y los gastos registrados.
               </p>

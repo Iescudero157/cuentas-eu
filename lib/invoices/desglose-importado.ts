@@ -9,7 +9,7 @@ export interface Desglose {
   iva: number;
 }
 
-/** Separa un importe con el IVA incluido. Base + IVA suma siempre el importe. */
+/** Separa un importe con el IVA incluido (también un abono, en negativo). Base + IVA suma siempre el importe. */
 export function separarIva(total: number, tipo: number): Desglose {
   const base = redondear(total / (1 + tipo / 100));
   return { base, iva: redondear(total - base) };
@@ -37,13 +37,13 @@ export function desgloseTicket(actual: ImportesTicket, leido: ImportesTicket): D
   const corregido =
     (actual.total ?? null) !== (leido.total ?? null) || (actual.iva_rate ?? null) !== (leido.iva_rate ?? null);
 
-  if (!corregido && base > 0 && actual.iva_amount != null) {
+  if (!corregido && base !== 0 && actual.iva_amount != null) {
     const cuota = actual.iva_amount;
     const cuadra = (a: number, b: number) => Math.abs(a - b) <= 0.02;
     if (cuadra(base + cuota, total) || cuadra(cuota, (base * tipo) / 100)) {
       return { base: redondear(base), iva: redondear(cuota) };
     }
   }
-  if (total > 0) return separarIva(total, tipo);
+  if (total !== 0) return separarIva(total, tipo);
   return { base: redondear(base), iva: redondear((base * tipo) / 100) };
 }

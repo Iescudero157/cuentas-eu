@@ -432,6 +432,7 @@ export default function AjustesPage() {
               >
                 <option value={15}>15% (General)</option>
                 <option value={7}>7% (Primeros 3 años)</option>
+                <option value={0}>0% (Sin retención)</option>
               </select>
             </div>
           </div>

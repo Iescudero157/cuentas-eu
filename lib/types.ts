@@ -81,6 +81,12 @@ export interface TaxEstimation {
   ivaRepercutido: number;
   ivaSoportado: number;
   ivaAPagar: number;
+  /** Repercutido − soportado del trimestre, con su signo. */
+  ivaResultado: number;
+  /** Lo que se compensa en este trimestre de trimestres anteriores del mismo año. */
+  ivaCompensado: number;
+  /** Lo que queda a compensar al acabar el trimestre (en el 4T, a compensar o a devolver). */
+  ivaACompensar: number;
   /** Base de las operaciones con cuota de IVA. */
   baseConIva: number;
   ingresosBrutos: number;
@@ -96,6 +102,10 @@ export interface TaxEstimation {
   retencionesAcumuladas: number;
   pagosAnteriores: number;
   irpfAPagar: number;
+  /** Gastos de difícil justificación de la estimación directa simplificada sobre el rendimiento acumulado. */
+  dificilJustificacion: number;
+  /** El pago del 130 en estimación directa simplificada (restando los gastos de difícil justificación). */
+  irpfAPagarSimplificada: number;
   totalImpuestos: number;
 }
 

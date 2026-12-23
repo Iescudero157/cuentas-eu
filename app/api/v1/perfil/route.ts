@@ -2,6 +2,7 @@
 import { NextResponse } from 'next/server'
 import { rutaApi } from '@/lib/api-v1/contexto'
 import { planEfectivo } from '@/lib/plan'
+import { retencionPorDefecto } from '@/lib/invoices/retencion-perfil'
 
 export const dynamic = 'force-dynamic'
 
@@ -16,6 +17,6 @@ export const GET = rutaApi('/perfil', 'kuentas:leer', async ({ svc, userId }) =>
     plan: planEfectivo(p),
     verifactu_activo: sif?.activo === true,
     iva_por_defecto: p?.tipo_iva ?? 21,
-    irpf_por_defecto: p?.retencion_irpf ?? 15,
+    irpf_por_defecto: retencionPorDefecto(p),
   })
 })

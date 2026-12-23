@@ -9,11 +9,40 @@
 //  · Los movimientos «Cobro factura … — …» que crea la app al marcar una factura como cobrada son tesorería: no se
 //    suman, porque la operación ya cuenta con su factura. El resto de ingresos (los apuntados a mano o
 //    importados) sí: `amount` es su base e `iva` su cuota.
+//
+// Segunda lectura (23-dic-2026):
+//  · 303: un trimestre con más IVA soportado que repercutido no se paga y queda a compensar en los siguientes
+//    del mismo año (art. 99.Cinco LIVA). Lo que venga del año anterior no se conoce: la pantalla lo avisa.
+//  · 130: `irpfAPagarSimplificada` es el mismo pago restando los gastos de difícil justificación de la estimación
+//    directa simplificada (art. 30 RIRPF). No se sabe en qué modalidad está cada usuario: se enseñan los dos.
+//  · Las sociedades y demás entidades no presentan el 130 ni la Renta (`sin130`).
+//  · Fuera de la previsión: la minoración del art. 110.3.c RIRPF, el recargo de equivalencia y el IVA no deducible.
 import type { FiscalAlert, Invoice, TaxEstimation, Transaction } from "./types";
 import { redondear } from "./invoices/importes.ts";
 import { fechaHoyEspana } from "./invoices/numeracion.ts";
 
 const TIPO_PAGO_FRACCIONADO = 0.2;
+
+export interface OpcionesPrevision {
+  /** Sociedades y demás entidades: sin pago fraccionado del IRPF. */
+  sin130?: boolean;
+}
+
+/** NIF de una entidad (sociedad, comunidad de bienes, asociación…): empieza por una letra que no es K, L, M, X, Y ni Z. */
+export function esPersonaJuridica(nif: string | null | undefined): boolean {
+  return /^[A-HJNP-SUVW]/.test((nif ?? "").toUpperCase().replace(/[^A-Z0-9]/g, ""));
+}
+
+/**
+ * Provisiones y gastos de difícil justificación de la estimación directa simplificada sobre el rendimiento
+ * acumulado: 5 % con un máximo de 2.000 € al año (art. 30.2.ª RIRPF). En 2026 son el 10 % y 3.000 €, y cuentan
+ * desde el pago fraccionado del cuarto trimestre (DA 67.ª LIRPF, Real Decreto-ley 43/2026, BOE-A-2026-24701).
+ */
+export function dificilJustificacion(rendimientoAcumulado: number, year: number, trimestre: number): number {
+  if (rendimientoAcumulado <= 0) return 0;
+  const [porcentaje, tope] = year === 2026 && trimestre === 4 ? [0.1, 3000] : [0.05, 2000];
+  return redondear(Math.min(rendimientoAcumulado * porcentaje, tope));
+}
 const COBRO_DE_FACTURA = /^Cobro factura .+ — /;
 
 export type FacturaFiscal = Pick<
@@ -51,7 +80,8 @@ function trimestreDe(fecha: string, year: number): number {
 export function calculateYearTaxes(
   transactions: readonly Transaction[],
   invoices: readonly FacturaFiscal[],
-  year: number
+  year: number,
+  opciones: OpcionesPrevision = {}
 ): TaxEstimation[] {
   const sumas: SumasTrimestre[] = [1, 2, 3, 4].map(() => ({
     ingresos: 0, baseConIva: 0, ivaRepercutido: 0, gastos: 0, ivaSoportado: 0, retenciones: 0,
@@ -83,6 +113,8 @@ export function calculateYearTaxes(
   let gastosAcumulados = 0;
   let retencionesAcumuladas = 0;
   let pagosAnteriores = 0;
+  let pagosAnterioresSimplificada = 0;
+  let ivaPendiente = 0;
 
   return sumas.map((s, i) => {
     ingresosAcumulados = redondear(ingresosAcumulados + s.ingresos);
@@ -90,13 +122,26 @@ export function calculateYearTaxes(
     retencionesAcumuladas = redondear(retencionesAcumuladas + s.retenciones);
     const rendimientoAcumulado = redondear(ingresosAcumulados - gastosAcumulados);
     const cuotaAcumulada = redondear(Math.max(0, rendimientoAcumulado * TIPO_PAGO_FRACCIONADO));
-    const irpfAPagar = redondear(Math.max(0, cuotaAcumulada - retencionesAcumuladas - pagosAnteriores));
-    const ivaAPagar = redondear(Math.max(0, s.ivaRepercutido - s.ivaSoportado));
+    const pago = (cuota: number, anteriores: number) =>
+      opciones.sin130 ? 0 : redondear(Math.max(0, cuota - retencionesAcumuladas - anteriores));
+    const irpfAPagar = pago(cuotaAcumulada, pagosAnteriores);
+    const dificil = dificilJustificacion(rendimientoAcumulado, year, i + 1);
+    const irpfAPagarSimplificada = pago(
+      redondear(Math.max(0, (rendimientoAcumulado - dificil) * TIPO_PAGO_FRACCIONADO)),
+      pagosAnterioresSimplificada
+    );
+    const ivaResultado = redondear(s.ivaRepercutido - s.ivaSoportado);
+    const ivaCompensado = redondear(Math.min(ivaPendiente, Math.max(0, ivaResultado)));
+    const ivaAPagar = redondear(Math.max(0, ivaResultado) - ivaCompensado);
+    ivaPendiente = redondear(ivaPendiente - ivaCompensado + Math.max(0, -ivaResultado));
     const estimacion: TaxEstimation = {
       quarter: nombres[i],
       ivaRepercutido: redondear(s.ivaRepercutido),
       ivaSoportado: redondear(s.ivaSoportado),
       ivaAPagar,
+      ivaResultado,
+      ivaCompensado,
+      ivaACompensar: ivaPendiente,
       baseConIva: redondear(s.baseConIva),
       ingresosBrutos: redondear(s.ingresos),
       gastosDeducibles: redondear(s.gastos),
@@ -109,9 +154,12 @@ export function calculateYearTaxes(
       retencionesAcumuladas,
       pagosAnteriores,
       irpfAPagar,
+      dificilJustificacion: dificil,
+      irpfAPagarSimplificada,
       totalImpuestos: redondear(ivaAPagar + irpfAPagar),
     };
     pagosAnteriores = redondear(pagosAnteriores + irpfAPagar);
+    pagosAnterioresSimplificada = redondear(pagosAnterioresSimplificada + irpfAPagarSimplificada);
     return estimacion;
   });
 }
@@ -129,7 +177,7 @@ function siguienteLaborable(fecha: string): string {
 }
 
 /** Plazos de los próximos 90 días. Los del 4T y el 390 vencen en enero del año siguiente al ejercicio. */
-export function getFiscalAlerts(hoy: string = fechaHoyEspana()): FiscalAlert[] {
+export function getFiscalAlerts(hoy: string = fechaHoyEspana(), opciones: OpcionesPrevision = {}): FiscalAlert[] {
   const year = Number(hoy.slice(0, 4));
 
   const plazos = [year - 1, year].flatMap((ej) => [
@@ -145,6 +193,7 @@ export function getFiscalAlerts(hoy: string = fechaHoyEspana()): FiscalAlert[] {
   ]);
 
   return plazos
+    .filter((p) => !opciones.sin130 || (p.modelo !== "130" && p.modelo !== "100"))
     .map((p) => {
       const dueDate = siguienteLaborable(p.fecha);
       const daysLeft = Math.round((Date.parse(dueDate) - Date.parse(hoy)) / 86_400_000);

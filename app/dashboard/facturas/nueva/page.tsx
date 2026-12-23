@@ -23,6 +23,7 @@ import {
   validarNifFactura,
 } from "@/lib/verifactu/factura-fiscal";
 import { fechaHoyEspana } from "@/lib/invoices/numeracion";
+import { retencionPorDefecto } from "@/lib/invoices/retencion-perfil";
 import { calcularImportes } from "@/lib/invoices/importes";
 
 const InvoicePDFButton = dynamic(() => import("@/components/InvoicePDF"), { ssr: false });
@@ -124,7 +125,9 @@ export default function NuevaFacturaPage() {
   const [exencionDetalle, setExencionDetalle] = useState("");
   // Sin NIF y entre 400 € y 3.000 €: el usuario confirma que su actividad es del art. 4.2
   const [actividadArt42, setActividadArt42] = useState(false);
+  // Nace con la retención del perfil (Ajustes); deja de seguirla si el usuario la cambia o llega un borrador de la IA
   const [irpfRate, setIrpfRate] = useState(15);
+  const irpfElegido = useRef(false);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("transferencia");
   const [daysUntilDue, setDaysUntilDue] = useState(30);
   const [notes, setNotes] = useState("");
@@ -164,6 +167,7 @@ export default function NuevaFacturaPage() {
               nif: d.profile.nif || "",
               address: d.profile.address || "",
             });
+            if (!irpfElegido.current) setIrpfRate(retencionPorDefecto(d.profile));
           }
         })
         .catch(() => {});
@@ -197,6 +201,7 @@ export default function NuevaFacturaPage() {
         setFechaOperacion(x.fecha_operacion ?? "");
         setOperacionExenta(x.operacion_exenta ?? "");
         setExencionDetalle(x.exencion_detalle ?? "");
+        irpfElegido.current = true;
         setIrpfRate(Number(x.irpf_tipo ?? 15));
         setDaysUntilDue(Number(x.dias_vencimiento ?? 30));
         setNotes(x.notas ?? "");
@@ -657,7 +662,10 @@ export default function NuevaFacturaPage() {
                 <label className="block text-sm font-medium text-brand-text mb-1">IRPF %</label>
                 <select
                   value={irpfRate}
-                  onChange={(e) => setIrpfRate(Number(e.target.value))}
+                  onChange={(e) => {
+                    irpfElegido.current = true;
+                    setIrpfRate(Number(e.target.value));
+                  }}
                   className="w-full px-3 py-2.5 border border-brand-border rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-blue/20 text-sm"
                 >
                   <option value={0}>0% (Sin retención)</option>

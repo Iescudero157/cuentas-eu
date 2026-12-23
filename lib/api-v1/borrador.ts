@@ -52,9 +52,15 @@ const mal = (error: string, mensaje: string): ResultadoBorrador => ({ ok: false,
 
 /**
  * Valida la entrada de POST /api/v1/facturas/borradores. `clienteGuardado` es el cliente de la cuenta si la
- * petición trae `cliente_id` (lo busca la ruta, filtrando por el usuario); `hoy` en hora de España.
+ * petición trae `cliente_id` (lo busca la ruta, filtrando por el usuario); `hoy` en hora de España;
+ * `irpfPorDefecto` es la retención del perfil (lib/invoices/retencion-perfil.ts), para cuando no llega `irpf_tipo`.
  */
-export function validarBorrador(entrada: unknown, clienteGuardado: ClienteBorrador | null, hoy: string): ResultadoBorrador {
+export function validarBorrador(
+  entrada: unknown,
+  clienteGuardado: ClienteBorrador | null,
+  hoy: string,
+  irpfPorDefecto: number = 15
+): ResultadoBorrador {
   if (typeof entrada !== 'object' || entrada === null || Array.isArray(entrada)) return mal('cuerpo', 'El cuerpo debe ser un objeto JSON')
   const e = entrada as Record<string, unknown>
 
@@ -74,7 +80,7 @@ export function validarBorrador(entrada: unknown, clienteGuardado: ClienteBorrad
   if (cliente.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cliente.email)) return mal('email', 'El correo del cliente no es válido')
 
   const iva = e.iva_tipo === undefined ? 21 : Number(e.iva_tipo)
-  const irpf = e.irpf_tipo === undefined ? 15 : Number(e.irpf_tipo)
+  const irpf = e.irpf_tipo === undefined ? irpfPorDefecto : Number(e.irpf_tipo)
   if (!IVAS.includes(iva)) return mal('iva', 'El IVA debe ser 21, 10, 4 o 0 %')
   if (!IRPFS.includes(irpf)) return mal('irpf', 'La retención de IRPF debe ser 0, 7 o 15 %')
   const exencion = validarExencion(iva, e.causa_exencion, e.detalle_exencion)

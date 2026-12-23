@@ -21,106 +21,8 @@ import {
 import { useAuth } from "@/lib/hooks/useAuth";
 import { formatCurrency } from "@/lib/utils";
 import { desgloseTicket, separarIva, TIPO_IVA_POR_DEFECTO } from "@/lib/invoices/desglose-importado";
-import { columnasCsv, decimalDeColumna, leerImporte } from "@/lib/invoices/importe-csv";
-
-// ─── CSV types & parser ───────────────────────────────────────────────────────
-
-interface ParsedRow {
-  date: string;
-  description: string;
-  amount: number;
-  type: "ingreso" | "gasto";
-  category?: string;
-  valid: boolean;
-  error?: string;
-}
-
-function parseCSV(text: string): ParsedRow[] {
-  const lines = text
-    .split("\n")
-    .map((l) => l.trim())
-    .filter(Boolean);
-  if (lines.length < 2) return [];
-
-  const header = lines[0].toLowerCase();
-  const separator = header.includes("\t") ? "\t" : header.includes(";") ? ";" : ",";
-  const headers = columnasCsv(lines[0], separator).map((h) => h.toLowerCase());
-
-  const dateIdx = headers.findIndex((h) =>
-    ["fecha", "date", "f.valor", "f. valor"].includes(h)
-  );
-  const descIdx = headers.findIndex((h) =>
-    ["descripcion", "concepto", "description", "detalle", "movimiento"].includes(h)
-  );
-  const amountIdx = headers.findIndex((h) =>
-    ["importe", "amount", "cantidad", "monto", "valor"].includes(h)
-  );
-  const typeIdx = headers.findIndex((h) => ["tipo", "type"].includes(h));
-
-  if (dateIdx === -1 || descIdx === -1 || amountIdx === -1) {
-    return [
-      {
-        date: "",
-        description:
-          "Formato CSV no reconocido. Columnas requeridas: fecha, descripcion, importe",
-        amount: 0,
-        type: "gasto",
-        valid: false,
-        error: "Formato no reconocido",
-      },
-    ];
-  }
-
-  const filas = lines.slice(1).map((line) => columnasCsv(line, separator));
-  const decimal = decimalDeColumna(filas.map((cols) => cols[amountIdx] ?? ""));
-
-  return filas.map((cols) => {
-    const importe = leerImporte(cols[amountIdx] ?? "", decimal) || 0;
-    const amount = Math.abs(importe);
-    const isNegative = importe < 0;
-
-    let type: "ingreso" | "gasto" = isNegative ? "gasto" : "ingreso";
-    if (typeIdx !== -1) {
-      const typeVal = (cols[typeIdx] || "").toLowerCase();
-      if (
-        typeVal.includes("gasto") ||
-        typeVal.includes("cargo") ||
-        typeVal.includes("pago")
-      )
-        type = "gasto";
-      else if (
-        typeVal.includes("ingreso") ||
-        typeVal.includes("abono") ||
-        typeVal.includes("cobro")
-      )
-        type = "ingreso";
-    }
-
-    const date = cols[dateIdx] || "";
-    const description = cols[descIdx] || "";
-
-    let parsedDate = "";
-    if (/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-      parsedDate = date;
-    } else if (/^\d{2}\/\d{2}\/\d{4}$/.test(date)) {
-      const [d, m, y] = date.split("/");
-      parsedDate = `${y}-${m}-${d}`;
-    } else if (/^\d{2}-\d{2}-\d{4}$/.test(date)) {
-      const [d, m, y] = date.split("-");
-      parsedDate = `${y}-${m}-${d}`;
-    }
-
-    const valid = !!parsedDate && !!description && amount > 0;
-    return {
-      date: parsedDate || date,
-      description,
-      amount,
-      type,
-      valid,
-      error: !valid ? "Datos incompletos o formato de fecha no válido" : undefined,
-    };
-  });
-}
+import { leerArchivoCsv, parseCSV, type ParsedRow } from "@/lib/invoices/extracto-csv";
+import { fechaHoyEspana } from "@/lib/invoices/numeracion";
 
 // ─── OCR result type ──────────────────────────────────────────────────────────
 
@@ -199,10 +101,10 @@ function ImportarContent() {
     setFileName(file.name);
     const reader = new FileReader();
     reader.onload = (e) => {
-      const text = e.target?.result as string;
-      setRows(parseCSV(text));
+      // Muchos bancos y Excel guardan el CSV en Windows-1252: leído como UTF-8, las tildes rompían la cabecera
+      setRows(parseCSV(leerArchivoCsv(e.target?.result as ArrayBuffer)));
     };
-    reader.readAsText(file, "UTF-8");
+    reader.readAsArrayBuffer(file);
   }, []);
 
   function handleCsvDrop(e: React.DragEvent) {
@@ -325,7 +227,7 @@ function ImportarContent() {
             editableOcr.description || editableOcr.vendor || "Sin descripción",
           amount: base,
           iva,
-          date: editableOcr.date || new Date().toISOString().slice(0, 10),
+          date: editableOcr.date || fechaHoyEspana(),
           source: "efectivo",
           category: editableOcr.category || null,
           ai_categorized: true,
