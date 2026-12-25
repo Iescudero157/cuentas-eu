@@ -5,15 +5,12 @@ import Image from "next/image";
 import { useState, useEffect, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Mail, Lock, User, ArrowRight, AlertCircle, Info, Building2, Sparkles, Loader2 } from "lucide-react";
-import { fireConversion } from "@/lib/gtag";
 import { guardarInvitacion } from "@/lib/invitaciones";
 import { leerCodigoSocio, rutaConCodigoSocio } from "@/lib/socio-ref";
 
 // ── Plan selector shown before the registration form ────────────────────────
 function PlanSelector() {
-  // Fire Google Ads conversion when user lands on /registro (registration intent)
   useEffect(() => {
-    fireConversion(5.0, "EUR");
     // Enlace de invitación (/registro?inv=CODIGO): se guarda para el formulario que se elija.
     guardarInvitacion(new URLSearchParams(window.location.search).get("inv"));
   }, []);

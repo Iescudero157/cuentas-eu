@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import CookieConsent from "@/components/CookieConsent";
-import GoogleAdsTag from "@/components/GoogleAdsTag";
+import BorrarRastroAds from "@/components/BorrarRastroAds";
 
 const BASE_URL = "https://app.kuentas.eu";
 
@@ -86,9 +85,8 @@ export default function RootLayout({
   return (
     <html lang="es" className="h-full antialiased">
       <body className="min-h-full flex flex-col">
-        <GoogleAdsTag />
         {children}
-        <CookieConsent />
+        <BorrarRastroAds />
         <script src="/iavoz-widget.js" defer></script>
       </body>
     </html>

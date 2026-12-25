@@ -21,7 +21,7 @@ export default function PrivacidadPage() {
 
       <main className="max-w-4xl mx-auto px-4 py-12">
         <h1 className="text-3xl font-bold text-brand-text mb-2">Política de Privacidad</h1>
-        <p className="text-brand-muted mb-8">Última actualización: 13 de diciembre de 2026</p>
+        <p className="text-brand-muted mb-8">Última actualización: 25 de diciembre de 2026</p>
 
         <section className="border-l-4 border-brand-blue bg-slate-50 rounded-md px-4 py-3 mb-8 text-sm text-brand-text leading-relaxed">
           <h2 className="font-bold mb-2">Cambio de responsable del tratamiento</h2>
@@ -57,14 +57,15 @@ export default function PrivacidadPage() {
             <p>KUENTAS.EU puede recopilar los siguientes datos personales:</p>
             <ul className="list-disc pl-6 space-y-1 mt-2">
               <li>Nombre completo y NIF (para la facturación)</li>
-              <li>Dirección de correo electrónico</li>
+              <li>Dirección de correo electrónico y, si lo indicas, teléfono</li>
+              <li>Si te registras como empresa: su nombre, su NIF y su sector</li>
               <li>Dirección fiscal</li>
               <li>Datos financieros: movimientos que el usuario importa (CSV), escanea o registra manualmente, ingresos, gastos y facturas</li>
               <li>
                 Si activas el módulo Verifactu: los registros de facturación de tus facturas y el certificado
                 electrónico que subes para remitirlos a la Agencia Tributaria
               </li>
-              <li>Datos de uso de la aplicación (analítica anonimizada)</li>
+              <li>Datos técnicos de la conexión (como la dirección IP y el navegador), que quedan en los registros de los servidores</li>
             </ul>
           </section>
 
@@ -82,7 +83,8 @@ export default function PrivacidadPage() {
               <li>Categorizar gastos mediante inteligencia artificial</li>
               <li>Generar predicciones de flujo de caja</li>
               <li>Enviar alertas sobre fechas fiscales</li>
-              <li>Mejorar el servicio y la experiencia de usuario</li>
+              <li>Darte la bienvenida al registrarte y atender tus consultas</li>
+              <li>Enviarte el boletín o novedades de MILBROTES, S.L., solo si marcas su casilla y lo confirmas por correo</li>
             </ul>
           </section>
 
@@ -121,7 +123,29 @@ export default function PrivacidadPage() {
                 . Ambos acuerdos, consultados el 13 de diciembre de 2026.
               </li>
               <li>OpenAI, para categorizar gastos y extraer los datos de los tickets y facturas que escaneas (OCR)</li>
-              <li>Resend, para el envío por correo electrónico de las facturas que tú decides enviar</li>
+              <li>Resend, para el envío por correo electrónico de las facturas que tú decides enviar y de los avisos sobre tu plan</li>
+              <li>
+                Google (Gmail y Hojas de cálculo), para enviarte el correo de bienvenida y guardar los datos de contacto de tu
+                registro, y Microsoft (Outlook), en cuyo correo recibimos el aviso de cada registro
+              </li>
+              <li>
+                Brevo SAS (Francia), que envía el boletín, y Cloudflare, Inc. (Estados Unidos), que recibe tu solicitud de alta,
+                solo si marcas alguna de las casillas de novedades al registrarte
+              </li>
+              <li>
+                PythonAnywhere LLP (Reino Unido), que aloja a Sara, la asistente de inteligencia artificial cuyo botón ves en la
+                aplicación. Al cargar el botón recibe tu dirección IP; lo que escribes solo se trata si pulsas «Acepto,
+                empezar». Los demás proveedores de Sara y los plazos están en el{" "}
+                <a href="https://kuentas.eu/privacy.html#sec-10" target="_blank" rel="noopener" className="text-brand-blue underline">
+                  apartado 10 de la política de kuentas.eu
+                </a>
+              </li>
+              <li>
+                El proveedor del asistente de inteligencia artificial que tú conectes a tu cuenta, si lo haces. Se explica en el{" "}
+                <a href="https://kuentas.eu/privacy.html#sec-11" target="_blank" rel="noopener" className="text-brand-blue underline">
+                  apartado 11 de la política de kuentas.eu
+                </a>
+              </li>
               <li>
                 {PASARELA_COBRO === "stripe"
                   ? "Stripe Payments Europe, Ltd. (Irlanda), como encargado del pago, para el cobro de los planes de pago."
@@ -186,9 +210,28 @@ export default function PrivacidadPage() {
           <section>
             <h2 className="text-xl font-bold mt-8 mb-3">9. Cookies</h2>
             <p>
-              Utilizamos cookies esenciales para el funcionamiento de la aplicación y cookies analíticas
-              (con tu consentimiento) para mejorar el servicio. Puedes gestionar tus preferencias de
-              cookies en cualquier momento.
+              La aplicación solo usa cookies técnicas, necesarias para que funcione. No usamos cookies de analítica
+              ni de publicidad, y por eso no te pedimos permiso con un aviso (artículo 22.2 de la Ley 34/2002, LSSI).
+              Son estas:
+            </p>
+            <ul className="list-disc pl-6 space-y-1 mt-2">
+              <li>
+                <strong>sb-…-auth-token</strong> (y otras que empiezan igual): mantienen tu sesión iniciada. Se borran al cerrar
+                sesión y duran 400 días como máximo
+              </li>
+              <li>
+                <strong>kuentas_demo</strong>: recuerda que estás probando la aplicación con datos de ejemplo. Dura 24 horas
+              </li>
+            </ul>
+            <p className="mt-2">
+              Además, la aplicación guarda en tu navegador, con nombres que empiezan por «kuentas_», datos que necesita para
+              funcionar: tus ajustes, los datos de la demostración, los gastos que marcas como pagados, los avisos que
+              has cerrado y el código de invitación con el que llegaste. Puedes borrarlo todo desde los ajustes de tu
+              navegador; si lo haces, tendrás que volver a iniciar sesión.
+            </p>
+            <p className="mt-2">
+              Cuando pagas un plan pasas a la página de {PASARELA_COBRO === "stripe" ? "Stripe" : "Redsys"}, que usa sus propias
+              cookies.
             </p>
           </section>
 

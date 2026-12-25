@@ -6,7 +6,6 @@ import Link from "next/link";
 import { User, Mail, Phone, Lock, AlertCircle, CheckCircle, Loader2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { invitacionDelAlta } from "@/lib/invitaciones";
-import { fireConversion } from "@/lib/gtag";
 import { apuntarBoletin, BOLETIN_TEXTO, EMPRESAS_TEXTO } from "@/lib/boletin";
 import { codigoSocioDeLaUrl } from "@/lib/socio-ref";
 import VolverRegistro from "@/components/VolverRegistro";
@@ -96,7 +95,6 @@ export default function RegistroProfesionalPage() {
       // 3. Boletín: solo si marcó la casilla; doble confirmación por correo (lib/boletin.ts)
       if (boletin || empresas) apuntarBoletin(form.email, form.name, "registro-profesional", { boletin, empresas });
 
-      fireConversion(5.0, "EUR");
       setSuccess(true);
     } catch {
       setApiError("Error de conexión. Inténtalo de nuevo.");

@@ -504,7 +504,7 @@ export default function LandingPage() {
                   <div className="bg-white rounded-2xl p-4 shadow-2xl ring-4 ring-white/10">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
-                      src={`https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent("https://play.google.com/store/apps/details?id=eu.kuentas.app")}&bgcolor=ffffff&color=0d1f4e&margin=6&format=png`}
+                      src="/qr-google-play.svg"
                       alt="Código QR para descargar KUENTAS.EU en Google Play"
                       width={160}
                       height={160}
