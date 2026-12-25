@@ -4,7 +4,8 @@
 // (consentimiento)», con CONSENT_RGPD=true, CONSENT_FECHA y CONSENT_TEXTO, cuando pulsa el enlace.
 // No bloquea el registro: si falla, la cuenta se crea igual.
 
-const WORKER = "https://ivanescudero-leadmagnet.mercadonet.workers.dev/";
+// Por iavoz.pro y no por *.workers.dev: las operadoras cortan esa dirección durante los partidos de LaLiga (13-dic-2026).
+const WORKER = "https://ivanescudero-leadmagnet.iavoz.pro/";
 const LISTA_BOLETIN = 129;
 
 export const BOLETIN_TEXTO =
