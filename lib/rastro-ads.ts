@@ -5,8 +5,16 @@
 type ConAlmacen = { localStorage: { removeItem(clave: string): void } };
 
 export function borrarRastroAds(doc: { cookie: string }, ventana: ConAlmacen): void {
-  for (const dominio of ["", "; domain=.kuentas.eu"]) {
-    doc.cookie = `_gcl_au=; path=/; max-age=0${dominio}`;
+  // _gcl_au la tiene todo el que entró; quien llegó desde un anuncio trae además _gcl_aw, _gcl_gs y parecidas.
+  const nombres = new Set(["_gcl_au"]);
+  for (const par of String(doc.cookie || "").split(";")) {
+    const nombre = par.split("=")[0].trim();
+    if (/^_(gcl|gac)_/.test(nombre)) nombres.add(nombre);
+  }
+  for (const nombre of nombres) {
+    for (const dominio of ["", "; domain=.kuentas.eu"]) {
+      doc.cookie = `${nombre}=; path=/; max-age=0${dominio}`;
+    }
   }
   try {
     ventana.localStorage.removeItem("_gcl_ls");

@@ -12,7 +12,10 @@
   try {
     var estilo = document.createElement('style');
     estilo.setAttribute('data-kuentas-sara', 'derecha');
-    estilo.textContent = '.va-trigger.va-bottom-left{left:auto !important;right:20px !important;}';
+    estilo.textContent = '.va-trigger.va-bottom-left{left:auto !important;right:20px !important;}' +
+      // En el móvil, con el rótulo, tapaba «Crear Cuenta Gratis» al llegar al alta: donde hay contraseña queda solo el círculo.
+      '@media (max-width:480px){body:has(input[type=password]) .va-trigger{padding:8px !important;gap:0 !important;}' +
+      'body:has(input[type=password]) .va-trigger .va-label{display:none !important;}}';
     (document.head || document.documentElement).appendChild(estilo);
   } catch (e) {}
 
