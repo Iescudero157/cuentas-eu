@@ -1,20 +1,14 @@
 import { NextResponse } from "next/server";
-import { createClient as createServiceClient, type SupabaseClient } from "@supabase/supabase-js";
-import { timingSafeEqual } from "node:crypto";
+import { createClient as createServiceClient } from "@supabase/supabase-js";
 import { emitirFactura, ErrorEmision } from "@/lib/verifactu/emision";
 import { ErrorValidacionRegistro } from "@/lib/verifactu/registro-alta";
-import { generateInvoicePDFBuffer } from "@/lib/pdf/invoice-pdf-server";
-import { canjeParaPDF, invoicePDFDataFromRow, rectificadaParaPDF } from "@/lib/pdf/invoice-pdf-data";
-import { bloqueQRParaInvoice } from "@/lib/verifactu/qr-factura";
 import {
   claseFactura,
   filaInvoice,
   marcaPedido,
-  NIF_EMPRESA_TPV,
-  usuarioFacturador,
   validarPeticion,
-  type EmpresaTpv,
 } from "@/lib/tpv/factura-tpv";
+import { pdfBase64, secretoValido, usuarioDe } from "@/lib/tpv/servidor-tpv";
 
 // Factura VERI*FACTU automática de cada cobro del TPV central (www.ivanescudero.com/tpv), 25-nov-2026.
 // La llama el servidor del TPV (factura_lib.php) con el secreto TPV_FACTURAS_SECRET. Emite la factura en la
@@ -24,41 +18,6 @@ import {
 // Si el obligado no tiene VERI*FACTU activo, NO emite nada (409) y el TPV lo deja en su cola de reintento.
 
 export const runtime = "nodejs";
-
-function secretoValido(recibido: string | null): boolean {
-  const esperado = process.env.TPV_FACTURAS_SECRET ?? "";
-  if (esperado.length < 32 || !recibido) return false;
-  const a = Buffer.from(recibido);
-  const b = Buffer.from(esperado);
-  return a.length === b.length && timingSafeEqual(a, b);
-}
-
-// Cuenta que factura: TPV_FACTURAS_USUARIO_* si está en Vercel; si no, la única cuenta con VERI*FACTU activo y
-// el NIF de la empresa (así el alta no exige copiar ids a mano).
-async function usuarioDe(supabase: SupabaseClient, empresa: EmpresaTpv): Promise<string | null> {
-  const fijado =
-    empresa === "milbrotes"
-      ? process.env.TPV_FACTURAS_USUARIO_MILBROTES
-      : process.env.TPV_FACTURAS_USUARIO_MERCADONET;
-  if ((fijado ?? "").trim() !== "") return usuarioFacturador(fijado, []);
-  const { data } = await supabase
-    .from("sif_config")
-    .select("user_id")
-    .eq("nif_obligado", NIF_EMPRESA_TPV[empresa])
-    .eq("activo", true)
-    .limit(2);
-  return usuarioFacturador(undefined, data ?? []);
-}
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-async function pdfBase64(supabase: SupabaseClient, userId: string, invoice: any): Promise<string> {
-  const { data: profile } = await supabase.from("profiles").select("name, nif, address, factura_marca").eq("id", userId).single();
-  const verifactu = await bloqueQRParaInvoice(supabase, userId, invoice);
-  const rectificada = await rectificadaParaPDF(supabase, userId, invoice);
-  const canje = await canjeParaPDF(supabase, userId, invoice);
-  const buf = await generateInvoicePDFBuffer(invoicePDFDataFromRow(invoice, profile, verifactu, rectificada, null, canje));
-  return Buffer.from(buf).toString("base64");
-}
 
 export async function POST(request: Request) {
   if (!secretoValido(request.headers.get("x-tpv-secret"))) {
