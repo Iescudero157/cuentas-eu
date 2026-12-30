@@ -227,7 +227,14 @@ export async function emitirRectificativa(
   supabase: SupabaseClient,
   userId: string,
   invoiceId: string,
-  parametros: Omit<ParametrosRectificativa, 'hoy'> & { hoy?: string }
+  parametros: Omit<ParametrosRectificativa, 'hoy'> & {
+    hoy?: string
+    /**
+     * Total que tiene que salir, en céntimos y con su signo. Si se indica (rectificativas pedidas desde el PC),
+     * no se emite otro importe ni a la vez que otra rectificativa de la misma factura.
+     */
+    totalEsperadoCent?: number
+  }
 ): Promise<ResultadoRectificativa> {
   const config = await cargarConfig(supabase, userId)
   if (!config) return { sifActivo: false, motivo: 'El obligado no tiene configuración Verifactu (sif_config)' }
@@ -246,7 +253,7 @@ export async function emitirRectificativa(
   // anuladas no cuentan): sus importes siguen vigentes junto a los de la original.
   const { data: previas, error: errPrevias } = await supabase
     .from('invoices')
-    .select('subtotal, iva, irpf')
+    .select('id, subtotal, iva, irpf')
     .eq('user_id', userId)
     .eq('rectifica_invoice_id', invoiceId)
     .eq('tipo_rectificativa', 'I')
@@ -266,6 +273,10 @@ export async function emitirRectificativa(
     { ...parametros, hoy: parametros.hoy ?? hoyEnEspana() },
     yaRectificado
   )
+  const { totalEsperadoCent } = parametros
+  if (totalEsperadoCent !== undefined && Math.round(borrador.total * 100) !== totalEsperadoCent) {
+    throw new ErrorEmision('total_distinto', 'El total calculado no es el esperado: no se ha emitido nada.')
+  }
 
   const { data: creada, error: errCrear } = await supabase
     .from('invoices')
@@ -277,6 +288,22 @@ export async function emitirRectificativa(
   }
 
   try {
+    if (totalEsperadoCent !== undefined) {
+      // Se mira DESPUÉS de insertar el borrador propio: de dos peticiones a la vez, al menos una ve a la otra.
+      const { data: hermanas, error: errHermanas } = await supabase
+        .from('invoices')
+        .select('id')
+        .eq('user_id', userId)
+        .eq('rectifica_invoice_id', invoiceId)
+        .in('verifactu_estado', ['borrador', 'emitida', 'rectificada'])
+      const conocidas = new Set([creada.id, ...(previas ?? []).map((p) => p.id)])
+      if (errHermanas || !hermanas || hermanas.some((h) => !conocidas.has(h.id))) {
+        throw new ErrorEmision(
+          'rectificativa_en_curso',
+          'Hay otra rectificativa de esta factura a medias o recién emitida (o no se ha podido comprobar): no se ha emitido nada.'
+        )
+      }
+    }
     const emision = await emitirFactura(supabase, userId, creada.id as string)
     if (!emision.sifActivo) {
       await supabase.from('invoices').delete().eq('id', creada.id).eq('user_id', userId)

@@ -9,6 +9,7 @@ import {
   type FacturaRectificable,
 } from "@/lib/verifactu/rectificacion";
 import { esMismaRectificativa, totalCuadra, validarPeticionRectificativa } from "@/lib/tpv/rectificativa-tpv";
+import { NIF_EMPRESA_TPV } from "@/lib/tpv/factura-tpv";
 import { pdfBase64, secretoValido, usuarioDe } from "@/lib/tpv/servidor-tpv";
 
 // Rectificativa de una factura ya emitida, pedida desde el PC de la empresa (Iván, 30-dic-2026) con el secreto
@@ -16,7 +17,7 @@ import { pdfBase64, secretoValido, usuarioDe } from "@/lib/tpv/servidor-tpv";
 // registro R1-R5 encadenado y cola de remisión); aquí solo se busca la factura por su número y se comprueba el total.
 //  · Sin `emitir: true` no escribe nada: devuelve cómo quedaría.
 //  · Con `emitir: true`, solo emite si el total calculado es exactamente `total_esperado_cent`.
-//  · Repetir la misma petición devuelve la rectificativa ya emitida, no otra.
+//  · Repetir la misma petición devuelve la rectificativa ya emitida, no otra; dos a la vez, se para al menos una.
 
 export const runtime = "nodejs";
 
@@ -42,6 +43,19 @@ export async function POST(request: Request) {
     return NextResponse.json(
       { error: "empresa_sin_configurar", message: `Falta la cuenta de Kuentas de ${p.empresa} o la clave de servicio` },
       { status: 503 }
+    );
+  }
+
+  // La cuenta elegida tiene que ser la de la empresa pedida y tener VERI*FACTU activo.
+  const { data: obligado } = await supabase
+    .from("sif_config")
+    .select("nif_obligado, activo")
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (!obligado || obligado.nif_obligado !== NIF_EMPRESA_TPV[p.empresa] || !obligado.activo) {
+    return NextResponse.json(
+      { error: "empresa_no_coincide", message: `La cuenta no es la de ${p.empresa} o no tiene VERI*FACTU activo` },
+      { status: 409 }
     );
   }
 
@@ -98,7 +112,7 @@ export async function POST(request: Request) {
     if (!(e instanceof ErrorEmision)) throw e;
     const ultima = previas?.[previas.length - 1];
     if (e.codigo === "sin_diferencias" && ultima && esMismaRectificativa(ultima, p)) {
-      const resumen = { repetida: true, numero: ultima.number, total: ultima.total };
+      const resumen = { repetida: true, numero: ultima.number, fecha: ultima.date, total: ultima.total, emisor_nif: obligado.nif_obligado };
       if (p.solo_comprobar) return NextResponse.json(resumen, { status: 200 });
       try {
         return NextResponse.json({ ...resumen, pdf_base64: await pdfBase64(supabase, userId, ultima) }, { status: 200 });
@@ -111,6 +125,7 @@ export async function POST(request: Request) {
   }
 
   const vista = {
+    emisor_nif: obligado.nif_obligado,
     rectifica: original.numero_fiscal,
     original: { fecha: original.date, total: original.total, estado: original.verifactu_estado },
     cliente: previsto.client_name,
@@ -131,7 +146,10 @@ export async function POST(request: Request) {
 
   let resultado;
   try {
-    resultado = await emitirRectificativa(supabase, userId, original.id, parametros);
+    resultado = await emitirRectificativa(supabase, userId, original.id, {
+      ...parametros,
+      totalEsperadoCent: p.total_esperado_cent,
+    });
   } catch (e) {
     if (e instanceof ErrorValidacionRegistro) {
       return NextResponse.json({ error: "verifactu_validacion", detalles: e.errores }, { status: 422 });
@@ -154,6 +172,7 @@ export async function POST(request: Request) {
         emitida: true,
         ...vista,
         numero: emitida.number,
+        fecha: emitida.date,
         total: emitida.total,
         huella: resultado.emision.huella,
         pdf_base64: await pdfBase64(supabase, userId, emitida),
