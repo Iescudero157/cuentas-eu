@@ -155,8 +155,8 @@ const FAQ: { pregunta: string; respuesta: React.ReactNode }[] = [
         </p>
         <p className="mt-2">
           Esa fecha sustituye a las de 2027 del RD-ley 15/2025. El RD-ley 43/2026 está
-          en vigor desde el 26 de noviembre de 2026 y pendiente de convalidación en el
-          Congreso.
+          en vigor desde el 26 de noviembre de 2026 y el Congreso lo convalidó el 22 de
+          diciembre de 2026.
         </p>
         <p className="mt-2">
           Quedan fuera, entre otros: las empresas acogidas al SII (ya remiten sus

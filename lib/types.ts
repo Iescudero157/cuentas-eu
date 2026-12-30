@@ -98,6 +98,8 @@ export interface TaxEstimation {
   ingresosAcumulados: number;
   gastosAcumulados: number;
   rendimientoAcumulado: number;
+  /** Tanto por uno que se aplica al rendimiento: 0,20 o, desde 2027 y según la cifra de negocios, 0,19. */
+  tipoPagoFraccionado: number;
   cuotaAcumulada: number;
   retencionesAcumuladas: number;
   pagosAnteriores: number;

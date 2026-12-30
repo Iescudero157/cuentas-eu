@@ -6,7 +6,21 @@ import { formatCurrency } from "@/lib/utils";
 import { useTransactions } from "@/lib/hooks/useTransactions";
 import { useAuth } from "@/lib/hooks/useAuth";
 import { useTaxYear } from "@/lib/hooks/useTaxYear";
-import { getFiscalAlerts, nombrePeriodo, textoDificilJustificacion, textoPeriodo, type VistaFiscal } from "@/lib/tax-calculator";
+import { guardarTramoCifra } from "@/lib/hooks/useTramoCifra";
+import {
+  anoCifraNegocios,
+  dependeDeCifraNegocios,
+  getFiscalAlerts,
+  nombrePeriodo,
+  textoDificilJustificacion,
+  textoPeriodo,
+  textoSinObligacion130,
+  textoTipo,
+  textoTipo130,
+  TRAMOS_CIFRA_NEGOCIOS,
+  type TramoCifraNegocios,
+  type VistaFiscal,
+} from "@/lib/tax-calculator";
 import type { TaxEstimation } from "@/lib/types";
 
 // ─── PDF-style printable HTML for Modelo 303 ────────────────────────────────
@@ -71,7 +85,7 @@ function buildModelo303HTML(q: TaxEstimation, quarter: string, year: number, pro
 const TEXTO_FUERA_DEL_130 =
   "No se descuenta la minoración de 25 a 100 € por trimestre de quien tuvo un rendimiento de 12.000 € o menos el año anterior. Si el año pasado al menos el 70 % de tus ingresos profesionales llevó retención, no tienes que presentar el 130.";
 
-function buildModelo130HTML(q: TaxEstimation, quarter: string, year: number, profile: { name?: string | null; nif?: string | null } | null): string {
+function buildModelo130HTML(q: TaxEstimation, quarter: string, year: number, profile: { name?: string | null; nif?: string | null } | null, tramo: TramoCifraNegocios | null): string {
   const name = profile?.name ?? "—";
   const nif = profile?.nif ?? "—";
   const today = new Date().toLocaleDateString("es-ES");
@@ -111,7 +125,7 @@ function buildModelo130HTML(q: TaxEstimation, quarter: string, year: number, pro
   <div class="row"><span class="label">[01] Ingresos computables desde el 1 de enero (sin IVA)</span><span class="val">${q.ingresosAcumulados.toFixed(2)} €</span></div>
   <div class="row"><span class="label">[02] Gastos fiscalmente deducibles desde el 1 de enero</span><span class="val">-${q.gastosAcumulados.toFixed(2)} €</span></div>
   <div class="row"><span class="label">[03] Rendimiento neto (01 - 02)</span><span class="val">${q.rendimientoAcumulado.toFixed(2)} €</span></div>
-  <div class="row"><span class="label">[04] 20% del rendimiento neto</span><span class="val">${q.cuotaAcumulada.toFixed(2)} €</span></div>
+  <div class="row"><span class="label">[04] ${textoTipo(q.tipoPagoFraccionado)} del rendimiento neto</span><span class="val">${q.cuotaAcumulada.toFixed(2)} €</span></div>
   <div class="row"><span class="label">[05] Pagos fraccionados de trimestres anteriores (estimados)</span><span class="val">-${q.pagosAnteriores.toFixed(2)} €</span></div>
   <div class="row"><span class="label">[06] Retenciones soportadas en tus facturas</span><span class="val">-${q.retencionesAcumuladas.toFixed(2)} €</span></div>
   <div class="row"><span class="label">[07] Pago fraccionado (04 - 05 - 06)</span><span class="val">${q.irpfAPagar.toFixed(2)} €</span></div>
@@ -120,7 +134,7 @@ function buildModelo130HTML(q: TaxEstimation, quarter: string, year: number, pro
   <div class="row"><span class="label">Resultado a ingresar en ese caso</span><span class="val">${q.irpfAPagarSimplificada.toFixed(2)} €</span></div>
   <div class="aeat-note">
     ⚠️ <strong>Importante:</strong> Este documento es orientativo. ${textoDificilJustificacion(year)}
-    ${TEXTO_FUERA_DEL_130} Para presentar el Modelo 130 oficial accede a
+    ${[textoTipo130(year, tramo), TEXTO_FUERA_DEL_130, textoSinObligacion130(year, tramo)].filter(Boolean).join(" ")} Para presentar el Modelo 130 oficial accede a
     <a href="https://sede.agenciatributaria.gob.es" target="_blank">sede.agenciatributaria.gob.es</a>
     con Cl@ve PIN o certificado digital.
   </div>
@@ -181,6 +195,9 @@ function buildModelo100HTML(annualData: { ingresos: number; gastos: number; bene
 </body></html>`;
 }
 
+/** Hipótesis de la previsión de la Renta. */
+const TIPO_MEDIO_RENTA = 0.2;
+
 function openPrintWindow(html: string) {
   const w = window.open("", "_blank", "width=800,height=700");
   if (!w) return;
@@ -193,19 +210,21 @@ function openPrintWindow(html: string) {
 
 export default function ImpuestosPage() {
   const { transactions, loading: cargandoMovimientos, error } = useTransactions();
-  const { periodos, trimestres, loading: cargandoFacturas, aviso, sin130 } = useTaxYear(transactions, error);
+  const { periodos, trimestres, tramos, loading: cargandoFacturas, aviso, sin130 } = useTaxYear(transactions, error);
   // Mientras se puede presentar el trimestre anterior, la pantalla se abre en él; si no, en el trimestre en curso
   const [elegida, setElegida] = useState<VistaFiscal | null>(null);
   const vista = elegida ?? (periodos.enPlazo ? "anterior" : "enCurso");
   const { year, trimestre: currentQ } = periodos[vista];
   const quarters = trimestres[vista];
+  const tramo = tramos[vista];
   const etiqueta =
     vista === "enCurso" ? "Trimestre actual" : periodos.enPlazo ? "Trimestre que se presenta" : "Trimestre anterior";
   const loading = cargandoMovimientos || cargandoFacturas;
-  const { profile } = useAuth();
+  const { user, profile } = useAuth();
   const alerts = getFiscalAlerts(undefined, { sin130 });
 
   const currentQuarterData = quarters[currentQ - 1];
+  const sinObligacion = textoSinObligacion130(year, tramo);
   const annualTax = quarters.reduce((s, q) => s + q.totalImpuestos, 0);
 
   const annualData = useMemo(() => ({
@@ -214,7 +233,8 @@ export default function ImpuestosPage() {
     beneficio: quarters.reduce((s, q) => s + q.beneficioNeto, 0),
     irpf: quarters.reduce((s, q) => s + q.irpfAPagar, 0),
     retenciones: quarters[3].retencionesAcumuladas,
-    cuotaRenta: quarters[3].cuotaAcumulada,
+    // El tipo medio del 20 % es una hipótesis para la Renta: no baja con el 19 % del pago fraccionado
+    cuotaRenta: Math.max(0, quarters[3].rendimientoAcumulado * TIPO_MEDIO_RENTA),
   }), [quarters]);
 
   const handleDownload303 = useCallback(() => {
@@ -223,9 +243,9 @@ export default function ImpuestosPage() {
   }, [currentQuarterData, year, profile]);
 
   const handleDownload130 = useCallback(() => {
-    const html = buildModelo130HTML(currentQuarterData, currentQuarterData.quarter, year, profile);
+    const html = buildModelo130HTML(currentQuarterData, currentQuarterData.quarter, year, profile, tramo);
     openPrintWindow(html);
-  }, [currentQuarterData, year, profile]);
+  }, [currentQuarterData, year, profile, tramo]);
 
   const handleDownload100 = useCallback(() => {
     const html = buildModelo100HTML(annualData, year, profile);
@@ -430,6 +450,36 @@ export default function ImpuestosPage() {
             </p>
           ) : (
           <div className="space-y-3">
+            {dependeDeCifraNegocios(year) && (
+              <fieldset className="border border-brand-border rounded-lg p-3">
+                <legend className="px-1 text-sm font-medium text-brand-text">
+                  ¿Cuánto facturaste en {anoCifraNegocios(year)}?
+                </legend>
+                <p className="text-xs text-brand-muted leading-relaxed mb-2">
+                  De ello depende si pagas el 19 % o el 20 %. Suma, sin IVA, tus actividades en estimación directa, menos
+                  las agrícolas, ganaderas, forestales y pesqueras. Si empezaste ese año, calcula lo que saldría en un año
+                  completo. Se guarda solo en este navegador.
+                </p>
+                <div className="space-y-1">
+                  {TRAMOS_CIFRA_NEGOCIOS.map((t) => (
+                    <label key={t.id} className="flex items-center gap-2 py-1 text-sm text-brand-text cursor-pointer">
+                      <input
+                        type="radio"
+                        name="cifra-negocios"
+                        checked={tramo === t.id}
+                        onChange={() => guardarTramoCifra(user?.id, year, t.id)}
+                      />
+                      {t.texto}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            )}
+            {sinObligacion && (
+              <p className="text-xs text-brand-text leading-relaxed bg-brand-warning/5 border border-brand-warning/30 rounded-lg p-3">
+                {sinObligacion}
+              </p>
+            )}
             <div className="flex justify-between text-sm">
               <span className="text-brand-muted">Ingresos (sin IVA)</span>
               <span className="font-medium">{formatCurrency(currentQuarterData.ingresosAcumulados)}</span>
@@ -439,7 +489,7 @@ export default function ImpuestosPage() {
               <span className="font-medium text-brand-danger">−{formatCurrency(currentQuarterData.gastosAcumulados)}</span>
             </div>
             <div className="flex justify-between text-sm">
-              <span className="text-brand-muted">20% del rendimiento ({formatCurrency(currentQuarterData.rendimientoAcumulado)})</span>
+              <span className="text-brand-muted">{textoTipo(currentQuarterData.tipoPagoFraccionado)} del rendimiento ({formatCurrency(currentQuarterData.rendimientoAcumulado)})</span>
               <span className="font-medium">{formatCurrency(currentQuarterData.cuotaAcumulada)}</span>
             </div>
             <div className="flex justify-between text-sm">
@@ -462,7 +512,7 @@ export default function ImpuestosPage() {
               <span className="font-medium text-brand-success">{formatCurrency(currentQuarterData.irpfAPagarSimplificada)}</span>
             </div>
             <p className="text-xs text-brand-muted leading-relaxed">
-              {textoDificilJustificacion(year)} {TEXTO_FUERA_DEL_130}
+              {textoTipo130(year, tramo)} {textoDificilJustificacion(year)} {TEXTO_FUERA_DEL_130}
             </p>
           </div>
           )}

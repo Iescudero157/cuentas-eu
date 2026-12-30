@@ -9,7 +9,7 @@ import {
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { useTransactions } from "@/lib/hooks/useTransactions";
 import { useTaxYear } from "@/lib/hooks/useTaxYear";
-import { fechaLarga, getFiscalAlerts, nombrePeriodo } from "@/lib/tax-calculator";
+import { dependeDeCifraNegocios, fechaLarga, getFiscalAlerts, nombrePeriodo } from "@/lib/tax-calculator";
 
 export default function DashboardPage() {
   const { transactions, loading, error } = useTransactions();
@@ -208,6 +208,12 @@ export default function DashboardPage() {
                   <span className="text-brand-muted">IRPF (Modelo 130)</span>
                   <span className="font-medium">{formatCurrency(trimestre.irpfAPagar)}</span>
                 </div>
+              )}
+              {!impuestos.sin130 && dependeDeCifraNegocios(enCurso.year) && !impuestos.tramos.enCurso && (
+                <p className="text-xs text-brand-text">
+                  El IRPF está calculado con el 20 %. Si te corresponde el 19 %,{" "}
+                  <Link href="/dashboard/impuestos" className="text-brand-blue hover:underline">indícalo en Impuestos</Link>.
+                </p>
               )}
               {porPresentar && (
                 <p className="text-sm text-brand-text">

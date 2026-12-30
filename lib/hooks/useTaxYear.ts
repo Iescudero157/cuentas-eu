@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import { calculateYearTaxes, esPersonaJuridica, periodosFiscales } from "@/lib/tax-calculator";
+import { useTramoCifra } from "./useTramoCifra";
 import { useInvoices } from "./useInvoices";
 import { useAuth } from "./useAuth";
 import type { Transaction } from "@/lib/types";
@@ -19,16 +20,20 @@ export function useTaxYear(transactions: Transaction[], errorMovimientos: string
   const yearEnCurso = periodos.enCurso.year;
   const yearAnterior = periodos.anterior.year;
   // Las sociedades y demás entidades no presentan el 130 ni la Renta: se sabe por el NIF del perfil
-  const { profile } = useAuth();
+  const { user, profile } = useAuth();
   const sin130 = esPersonaJuridica(profile?.nif);
+  const tramoEnCurso = useTramoCifra(user?.id, yearEnCurso);
+  const tramoAnterior = useTramoCifra(user?.id, yearAnterior);
   const trimestres = useMemo(() => {
-    const enCurso = calculateYearTaxes(transactions, invoices, yearEnCurso, { sin130 });
+    const enCurso = calculateYearTaxes(transactions, invoices, yearEnCurso, { sin130, tramo: tramoEnCurso });
     return {
       enCurso,
       anterior:
-        yearAnterior === yearEnCurso ? enCurso : calculateYearTaxes(transactions, invoices, yearAnterior, { sin130 }),
+        yearAnterior === yearEnCurso
+          ? enCurso
+          : calculateYearTaxes(transactions, invoices, yearAnterior, { sin130, tramo: tramoAnterior }),
     };
-  }, [transactions, invoices, yearEnCurso, yearAnterior, sin130]);
+  }, [transactions, invoices, yearEnCurso, yearAnterior, sin130, tramoEnCurso, tramoAnterior]);
 
   // Los hooks de datos caen a los de demostración si falla la carga: no se presentan como previsión real.
   const aviso =
@@ -38,5 +43,5 @@ export function useTaxYear(transactions: Transaction[], errorMovimientos: string
         ? `La previsión solo incluye tus 1.000 ${invoices.length >= LIMITE_FILAS ? "facturas" : "movimientos"} más recientes: puede estar incompleta.`
         : null;
 
-  return { periodos, trimestres, loading, aviso, sin130 };
+  return { periodos, trimestres, tramos: { enCurso: tramoEnCurso, anterior: tramoAnterior }, loading, aviso, sin130 };
 }

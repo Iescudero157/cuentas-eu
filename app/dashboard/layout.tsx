@@ -23,6 +23,7 @@ import {
 import { useState } from "react";
 import { AuthProvider, useAuth } from "@/lib/hooks/useAuth";
 import AvisoCambioResponsable from "@/components/AvisoCambioResponsable";
+import AvisoPoliticaPrivacidad from "@/components/AvisoPoliticaPrivacidad";
 
 const navItems = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -191,6 +192,7 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
 
         {/* Page content */}
         <main className="flex-1 overflow-auto p-4 lg:p-8">
+          <AvisoPoliticaPrivacidad />
           {!isDemo && user && <AvisoCambioResponsable usuarioId={user.id} alta={user.created_at} />}
           {children}
         </main>

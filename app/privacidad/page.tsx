@@ -21,7 +21,7 @@ export default function PrivacidadPage() {
 
       <main className="max-w-4xl mx-auto px-4 py-12">
         <h1 className="text-3xl font-bold text-brand-text mb-2">Política de Privacidad</h1>
-        <p className="text-brand-muted mb-8">Última actualización: 25 de diciembre de 2026</p>
+        <p className="text-brand-muted mb-8">Última actualización: 25 de diciembre de 2026. El 30 de diciembre cambió el proveedor del correo en el que recibimos el aviso de cada registro (apartado 5).</p>
 
         <section className="border-l-4 border-brand-blue bg-slate-50 rounded-md px-4 py-3 mb-8 text-sm text-brand-text leading-relaxed">
           <h2 className="font-bold mb-2">Cambio de responsable del tratamiento</h2>
@@ -126,7 +126,7 @@ export default function PrivacidadPage() {
               <li>Resend, para el envío por correo electrónico de las facturas que tú decides enviar y de los avisos sobre tu plan</li>
               <li>
                 Google (Gmail y Hojas de cálculo), para enviarte el correo de bienvenida y guardar los datos de contacto de tu
-                registro, y Microsoft (Outlook), en cuyo correo recibimos el aviso de cada registro
+                registro, y Zoho (Zoho Mail), en cuyo correo recibimos el aviso de cada registro
               </li>
               <li>
                 Brevo SAS (Francia), que envía el boletín, y Cloudflare, Inc. (Estados Unidos), que recibe tu solicitud de alta,
@@ -225,8 +225,8 @@ export default function PrivacidadPage() {
             </ul>
             <p className="mt-2">
               Además, la aplicación guarda en tu navegador, con nombres que empiezan por «kuentas_», datos que necesita para
-              funcionar: tus ajustes, los datos de la demostración, los gastos que marcas como pagados, los avisos que
-              has cerrado y el código de invitación con el que llegaste. Puedes borrarlo todo desde los ajustes de tu
+              funcionar: tus ajustes, los datos de la demostración, los gastos que marcas como pagados, el tramo
+              de facturación que indicas para el modelo 130, los avisos que has cerrado y el código de invitación con el que llegaste. Puedes borrarlo todo desde los ajustes de tu
               navegador; si lo haces, tendrás que volver a iniciar sesión.
             </p>
             <p className="mt-2">

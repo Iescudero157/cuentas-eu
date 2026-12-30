@@ -325,7 +325,7 @@ async function sendNotificationEmail(data: {
   await sendGmailMessage({
     accessToken: data.accessToken,
     from: `"KUENTAS.EU Leads" <${GMAIL_USER}>`,
-    to: "iv.escudero@hotmail.com",
+    to: "info@milbrotes.com",
     subject: `[KUENTAS] ${data.tipoText}: ${data.name}${data.empresa ? ` (${data.empresa})` : ""}`,
     html,
   });

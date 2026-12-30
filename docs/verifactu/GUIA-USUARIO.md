@@ -20,7 +20,7 @@ Todos los datos normativos proceden de `docs/verifactu/SPEC.md` (verificado cont
 BOE consolidado y sede AEAT en V02–V20). En concreto:
 
 - **Obligados y plazos**: art. 3.1 RD 1007/2023; DF 4.ª en la redacción del
-  **RD-ley 43/2026** (BOE 25/11/2026, en vigor el 26/11/2026, pendiente de convalidación)
+  **RD-ley 43/2026** (BOE 25/11/2026, en vigor el 26/11/2026, convalidado el 22/12/2026, BOE-A-2026-27040)
   → todos los obligados (IS, autónomos IRPF, IRNR con EP, entidades en atribución)
   antes del 06/10/2028. Sustituye a IS 01/01/2027 y resto 01/07/2027 del RD-ley 15/2025. Excluidos: SII, territorios forales (TicketBAI/Navarra;
   Kuentas declara conformidad para territorio común), facturación sin SIF.

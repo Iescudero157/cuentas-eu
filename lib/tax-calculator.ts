@@ -5,7 +5,8 @@
 //  · Las facturas cuentan por su fecha de operación (devengo, art. 75 LIVA), estén cobradas o no. El criterio de
 //    caja (art. 163 decies LIVA) no está contemplado: las pantallas lo avisan.
 //  · El ingreso del 130 es la base imponible, sin IVA ni retención; la retención soportada se descuenta de la cuota.
-//  · El 130 es acumulado desde el 1 de enero: 20 % del rendimiento − retenciones − pagos de trimestres anteriores.
+//  · El 130 es acumulado desde el 1 de enero: 20 % del rendimiento (desde 2027, 19 % en
+//    los tramos de TRAMOS_CIFRA_NEGOCIOS) − retenciones − pagos de trimestres anteriores.
 //  · Los movimientos «Cobro factura … — …» que crea la app al marcar una factura como cobrada son tesorería: no se
 //    suman, porque la operación ya cuenta con su factura. El resto de ingresos (los apuntados a mano o
 //    importados) sí: `amount` es su base e `iva` su cuota.
@@ -21,11 +22,87 @@ import type { FiscalAlert, Invoice, TaxEstimation, Transaction } from "./types";
 import { redondear } from "./invoices/importes.ts";
 import { fechaHoyEspana } from "./invoices/numeracion.ts";
 
-const TIPO_PAGO_FRACCIONADO = 0.2;
+const TIPO_GENERAL = 0.2;
+const TIPO_REDUCIDO = 0.19;
+/** Primer año con el 19 % y con la exención de los 85.000 € (RDL 43/2026, art. 2.Uno y 2.Cuatro, BOE-A-2026-24701). */
+const PRIMER_ANO_TIPO_REDUCIDO = 2027;
+
+/**
+ * Tramos de la cifra de negocios que deciden el 130 desde 2027. Cuenta la de todas las actividades en estimación
+ * directa menos las agrícolas, ganaderas, forestales y pesqueras, elevada al año si empezaron ese año.
+ *  · Menos de 250.000 €, o ninguna actividad ese año: 19 %. Desde 250.000 €: 20 % (art. 101.11.a LIRPF).
+ *  · Menos de 85.000 €: puede no haber que presentarlo (art. 109.2 RIRPF).
+ * `desde` está incluido y `hasta` no: la ley dice «inferior a».
+ */
+export const TRAMOS_CIFRA_NEGOCIOS = [
+  { id: "menos85", desde: 0, hasta: 85_000, tipo: TIPO_REDUCIDO, texto: "Menos de 85.000 €" },
+  { id: "menos250", desde: 85_000, hasta: 250_000, tipo: TIPO_REDUCIDO, texto: "85.000 € o más, sin llegar a 250.000 €" },
+  { id: "desde250", desde: 250_000, hasta: Infinity, tipo: TIPO_GENERAL, texto: "250.000 € o más" },
+  { id: "sinActividad", desde: null, hasta: null, tipo: TIPO_REDUCIDO, texto: "No tuve ninguna de esas actividades" },
+] as const;
+
+export type TramoCifraNegocios = (typeof TRAMOS_CIFRA_NEGOCIOS)[number]["id"];
+
+export function esTramoCifraNegocios(valor: unknown): valor is TramoCifraNegocios {
+  return TRAMOS_CIFRA_NEGOCIOS.some((t) => t.id === valor);
+}
+
+/** Si en ese año el 130 depende de la cifra de negocios. */
+export function dependeDeCifraNegocios(year: number): boolean {
+  return year >= PRIMER_ANO_TIPO_REDUCIDO;
+}
+
+/**
+ * El año cuya cifra de negocios se mira: el último con el plazo de la Renta acabado antes del 1 de abril, cuando
+ * empieza el del primer pago fraccionado. La Renta del año anterior acaba en junio, así que es el de dos años antes.
+ */
+export function anoCifraNegocios(year: number): number {
+  return year - 2;
+}
+
+/** Tanto por uno del pago fraccionado. Sin el dato del tramo se queda en el general: no se supone el reducido. */
+export function tipoPagoFraccionado(year: number, tramo?: TramoCifraNegocios | null): number {
+  if (!dependeDeCifraNegocios(year)) return TIPO_GENERAL;
+  return TRAMOS_CIFRA_NEGOCIOS.find((t) => t.id === tramo)?.tipo ?? TIPO_GENERAL;
+}
+
+/** «19 %». */
+export function textoTipo(tipo: number): string {
+  return `${Math.round(tipo * 100)} %`;
+}
+
+/** Quién puede no tener que presentar el 130 por facturar menos de 85.000 €. `null` si no le afecta. */
+export function textoSinObligacion130(year: number, tramo?: TramoCifraNegocios | null): string | null {
+  if (!dependeDeCifraNegocios(year) || tramo === "menos250" || tramo === "desde250") return null;
+  const ref = anoCifraNegocios(year);
+  const regla =
+    `Puede que en ${year} no tengas que presentar el 130. Desde 2027 quedan fuera las actividades en estimación ` +
+    `directa, salvo las agrícolas, ganaderas, forestales y pesqueras, si se cumplen las dos condiciones: que en ${ref} ` +
+    `facturaran menos de 85.000 € (elevados al año si empezaste entonces) y que la cuota diferencial de tu Renta de ` +
+    `${ref} saliera negativa, a devolver, por un importe igual o mayor que los pagos fraccionados de ese año ` +
+    `(artículo 109.2 del Reglamento del IRPF).`;
+  return tramo === "sinActividad"
+    ? `${regla} La norma no aclara qué pasa si en ${ref} no tuviste actividad: confírmalo con la AEAT antes de dejar de presentarlo.`
+    : `${regla} Kuentas no conoce tu Renta: compruébalo tú antes de dejar de presentarlo.`;
+}
+
+/** De dónde sale el porcentaje, para la pantalla y el impreso. `null` antes de 2027, cuando es el 20 % para todos. */
+export function textoTipo130(year: number, tramo?: TramoCifraNegocios | null): string | null {
+  if (!dependeDeCifraNegocios(year)) return null;
+  const ref = anoCifraNegocios(year);
+  const opcion =
+    "Si eliges ante Hacienda pagar según el tipo medio de tu Renta (artículo 110.5 del Reglamento del IRPF), esta previsión no te sirve.";
+  const regla = `En ${year} el pago es el 19 % si en ${ref} facturaste menos de 250.000 € o no tenías actividad, y el 20 % en los demás casos (artículo 101.11 de la Ley del IRPF).`;
+  return tramo
+    ? `${regla} Aplicamos el ${textoTipo(tipoPagoFraccionado(year, tramo))} por lo que has indicado. ${opcion}`
+    : `${regla} Como no has indicado tu cifra de ${ref}, está calculado con el 20 %. ${opcion}`;
+}
 
 export interface OpcionesPrevision {
   /** Sociedades y demás entidades: sin pago fraccionado del IRPF. */
   sin130?: boolean;
+  /** Tramo de la cifra de negocios de dos años antes; solo cuenta desde 2027. */
+  tramo?: TramoCifraNegocios | null;
 }
 
 /** El NIF en mayúsculas, sin espacios ni guiones ni el prefijo ES del NIF-IVA. */
@@ -130,6 +207,7 @@ export function calculateYearTaxes(
     }
   }
 
+  const tipo = tipoPagoFraccionado(year, opciones.tramo);
   const nombres = ["Q1 (Ene-Mar)", "Q2 (Abr-Jun)", "Q3 (Jul-Sep)", "Q4 (Oct-Dic)"];
   let ingresosAcumulados = 0;
   let gastosAcumulados = 0;
@@ -143,13 +221,13 @@ export function calculateYearTaxes(
     gastosAcumulados = redondear(gastosAcumulados + s.gastos);
     retencionesAcumuladas = redondear(retencionesAcumuladas + s.retenciones);
     const rendimientoAcumulado = redondear(ingresosAcumulados - gastosAcumulados);
-    const cuotaAcumulada = redondear(Math.max(0, rendimientoAcumulado * TIPO_PAGO_FRACCIONADO));
+    const cuotaAcumulada = redondear(Math.max(0, rendimientoAcumulado * tipo));
     const pago = (cuota: number, anteriores: number) =>
       opciones.sin130 ? 0 : redondear(Math.max(0, cuota - retencionesAcumuladas - anteriores));
     const irpfAPagar = pago(cuotaAcumulada, pagosAnteriores);
     const dificil = dificilJustificacion(rendimientoAcumulado, year, i + 1);
     const irpfAPagarSimplificada = pago(
-      redondear(Math.max(0, (rendimientoAcumulado - dificil) * TIPO_PAGO_FRACCIONADO)),
+      redondear(Math.max(0, (rendimientoAcumulado - dificil) * tipo)),
       pagosAnterioresSimplificada
     );
     const ivaResultado = redondear(s.ivaRepercutido - s.ivaSoportado);
@@ -172,6 +250,7 @@ export function calculateYearTaxes(
       ingresosAcumulados,
       gastosAcumulados,
       rendimientoAcumulado,
+      tipoPagoFraccionado: tipo,
       cuotaAcumulada,
       retencionesAcumuladas,
       pagosAnteriores,
