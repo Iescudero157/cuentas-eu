@@ -17,9 +17,9 @@ export interface Client {
 const DEMO_CLIENTS: Client[] = [
   { id: "c1", name: "Restaurante La Tasca S.L.", nif: "B12345678", email: "admin@latasca.es", address: "Calle Serrano 15, 28001 Madrid", phone: "912345678", notes: "Cliente recurrente" },
   { id: "c2", name: "Startup XYZ", nif: "B87654321", email: "cto@startupxyz.com", address: "Paseo de la Castellana 200, 28046 Madrid", phone: "917654321", notes: "Proyecto branding" },
-  { id: "c3", name: "Clinica Dental Sonrie", nif: "B11111111", email: "info@sonrie.es", address: "Calle Alcala 75, 28009 Madrid", phone: "911111111", notes: "Mantenimiento mensual" },
-  { id: "c4", name: "Inmobiliaria Costa", nif: "B22222222", email: "contacto@inmocosta.es", address: "Av. del Mediterraneo 10, 03001 Alicante", phone: "965555555", notes: "Landing page" },
-  { id: "c5", name: "Banco Digital S.A.", nif: "A99999999", email: "tech@bancodigital.com", address: "Plaza de Colon 1, 28001 Madrid", phone: "919999999", notes: "Consultoria UX" },
+  { id: "c3", name: "Clínica Dental Sonríe", nif: "B11111111", email: "info@sonrie.es", address: "Calle Alcalá 75, 28009 Madrid", phone: "911111111", notes: "Mantenimiento mensual" },
+  { id: "c4", name: "Inmobiliaria Costa", nif: "B22222222", email: "contacto@inmocosta.es", address: "Av. del Mediterráneo 10, 03001 Alicante", phone: "965555555", notes: "Landing page" },
+  { id: "c5", name: "Banco Digital S.A.", nif: "A99999999", email: "tech@bancodigital.com", address: "Plaza de Colón 1, 28001 Madrid", phone: "919999999", notes: "Consultoría UX" },
 ];
 
 interface UseClientsReturn {

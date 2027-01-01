@@ -503,7 +503,7 @@ function ImportarContent() {
           </div>
 
           {/* Tipo selector (ingreso / gasto) */}
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <span className="text-sm font-medium text-brand-text">Tipo de documento:</span>
             <div className="flex gap-2">
               <button
@@ -656,7 +656,7 @@ function ImportarContent() {
                         ocrResult.confidence >= 0.85
                           ? "bg-brand-success/10 text-brand-success"
                           : ocrResult.confidence >= 0.6
-                          ? "bg-brand-warning/10 text-brand-warning"
+                          ? "bg-brand-warning/10 text-amber-700"
                           : "bg-brand-danger/10 text-brand-danger"
                       }`}>
                         {Math.round(ocrResult.confidence * 100)}% confianza

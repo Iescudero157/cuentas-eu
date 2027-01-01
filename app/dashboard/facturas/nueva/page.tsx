@@ -762,8 +762,8 @@ export default function NuevaFacturaPage() {
           <div className="bg-white rounded-xl p-6 border border-brand-border/50 shadow-sm space-y-4">
             <h3 className="font-semibold text-brand-text">Conceptos</h3>
             {items.map((item, i) => (
-              <div key={i} className="flex gap-3 items-start">
-                <div className="flex-1">
+              <div key={i} className="flex flex-wrap sm:flex-nowrap gap-3 items-start">
+                <div className="w-full sm:w-auto sm:flex-1">
                   <input
                     type="text"
                     value={item.description}
@@ -840,13 +840,13 @@ export default function NuevaFacturaPage() {
           </div>
 
           <div className="border border-brand-border rounded-lg p-6 space-y-6">
-            <div className="flex justify-between items-start">
+            <div className="flex flex-wrap justify-between items-start gap-4">
               <div>
                 <h2 className="text-lg font-bold text-brand-text">{issuerProfile.name || "Tu nombre"}</h2>
                 <p className="text-xs text-brand-muted">NIF: {issuerProfile.nif || "—"}</p>
                 <p className="text-xs text-brand-muted">{issuerProfile.address || "—"}</p>
               </div>
-              <div className="text-right">
+              <div className="ml-auto text-right whitespace-nowrap">
                 <p className="text-xs font-semibold uppercase tracking-wide text-brand-muted">
                   {nifSituacion === "vacio" ? "Factura simplificada" : "Factura"}
                 </p>

@@ -20,8 +20,8 @@ export default function HerramientasLayout({ children }: { children: React.React
           <Link href="/" className="flex items-center gap-2">
             <Image src="/logo.png" alt="KUENTAS.EU" width={30} height={30} />
             <span className="font-bold text-[#2A5AAE]">KUENTAS.EU</span>
-            <span className="text-gray-300 mx-1">·</span>
-            <span className="text-sm font-medium text-gray-500">Herramientas</span>
+            <span className="hidden sm:inline text-gray-300 mx-1">·</span>
+            <span className="hidden sm:inline text-sm font-medium text-gray-500">Herramientas</span>
           </Link>
           <div className="flex items-center gap-4">
             <Link href="/herramientas" className="text-sm text-gray-500 hover:text-[#2A5AAE] transition hidden sm:block">

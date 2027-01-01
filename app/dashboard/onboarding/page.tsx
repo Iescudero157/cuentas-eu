@@ -115,7 +115,7 @@ export default function OnboardingPage() {
                 )}
               </div>
               {idx < STEPS.length - 1 && (
-                <div className={`h-0.5 w-16 sm:w-24 mx-1 transition-all ${step > s.id ? "bg-brand-success" : "bg-brand-border"}`} />
+                <div className={`h-0.5 w-8 sm:w-24 mx-1 transition-all ${step > s.id ? "bg-brand-success" : "bg-brand-border"}`} />
               )}
             </div>
           ))}

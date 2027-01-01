@@ -12,7 +12,7 @@ export function fiscalAlertTemplate(data: FiscalAlertEmail) {
   const color = urgente ? "#ef4444" : "#f59e0b";
   const emoji = urgente ? "URGENTE" : "Recordatorio";
 
-  const subject = `[${emoji}] ${data.modelo} vence en ${data.diasRestantes} dias - KUENTAS.EU`;
+  const subject = `[${emoji}] ${data.modelo} vence en ${data.diasRestantes} días - KUENTAS.EU`;
 
   const html = `
 <!DOCTYPE html>
@@ -21,7 +21,7 @@ export function fiscalAlertTemplate(data: FiscalAlertEmail) {
 <body style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; color: #1a1a2e;">
   <div style="background: #2A5AAE; padding: 24px; border-radius: 12px 12px 0 0; text-align: center;">
     <h1 style="color: white; margin: 0; font-size: 24px;">KUENTAS.EU</h1>
-    <p style="color: rgba(255,255,255,0.8); margin: 8px 0 0; font-size: 14px;">Alerta fiscal automatica</p>
+    <p style="color: rgba(255,255,255,0.8); margin: 8px 0 0; font-size: 14px;">Alerta fiscal automática</p>
   </div>
 
   <div style="background: white; border: 1px solid #e0e0e0; border-top: none; padding: 32px; border-radius: 0 0 12px 12px;">
@@ -35,13 +35,13 @@ export function fiscalAlertTemplate(data: FiscalAlertEmail) {
         ${data.descripcion}
       </p>
       <p style="margin: 8px 0 0; font-size: 22px; font-weight: bold; color: #1a1a2e;">
-        Vence en <span style="color: ${color};">${data.diasRestantes} dias</span>
+        Vence en <span style="color: ${color};">${data.diasRestantes} días</span>
       </p>
-      <p style="margin: 4px 0 0; color: #666; font-size: 14px;">Fecha limite: ${data.fechaLimite}</p>
+      <p style="margin: 4px 0 0; color: #666; font-size: 14px;">Fecha límite: ${data.fechaLimite}</p>
     </div>
 
     <p style="color: #444; line-height: 1.6;">
-      Entra en KUENTAS.EU para revisar tus calculos y preparar la presentacion antes del plazo.
+      Entra en KUENTAS.EU para revisar tus cálculos y preparar la presentación antes del plazo.
     </p>
 
     <div style="text-align: center; margin: 32px 0;">

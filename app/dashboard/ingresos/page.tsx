@@ -10,7 +10,7 @@ import TransactionModal from "@/components/TransactionModal";
 
 const SOURCE_COLORS: Record<string, string> = {
   stripe: "#635bff", paypal: "#003087", transferencia: "#2A5AAE",
-  wise: "#9fe870", efectivo: "#6b7280", banco: "#1a1a2e",
+  wise: "#3f7a17", efectivo: "#6b7280", banco: "#1a1a2e",
 };
 const SOURCE_LABELS: Record<string, string> = {
   stripe: "Stripe", paypal: "PayPal", transferencia: "Transferencia",
@@ -54,7 +54,7 @@ export default function IngresosPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-brand-text">Ingresos</h1>
           <p className="text-brand-muted text-sm mt-1">Tracking de todos tus ingresos por fuente</p>
@@ -113,7 +113,7 @@ export default function IngresosPage() {
           type="text"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Buscar por descripcion o cliente..."
+          placeholder="Buscar por descripción o cliente..."
           className="w-full pl-10 pr-4 py-2.5 border border-brand-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-blue/20 focus:border-brand-blue text-sm bg-white"
         />
         {search && (
@@ -133,7 +133,7 @@ export default function IngresosPage() {
             <thead className="bg-brand-gray">
               <tr>
                 <th className="text-left px-6 py-3 text-brand-muted font-medium">Fecha</th>
-                <th className="text-left px-6 py-3 text-brand-muted font-medium">Descripcion</th>
+                <th className="text-left px-6 py-3 text-brand-muted font-medium">Descripción</th>
                 <th className="text-left px-6 py-3 text-brand-muted font-medium">Cliente</th>
                 <th className="text-left px-6 py-3 text-brand-muted font-medium">Fuente</th>
                 <th className="text-right px-6 py-3 text-brand-muted font-medium">Importe</th>
@@ -163,7 +163,7 @@ export default function IngresosPage() {
               {filtered.length === 0 && (
                 <tr>
                   <td colSpan={6} className="px-6 py-8 text-center text-brand-muted">
-                    {search ? "No se encontraron ingresos" : "Aun no tienes ingresos registrados"}
+                    {search ? "No se encontraron ingresos" : "Aún no tienes ingresos registrados"}
                   </td>
                 </tr>
               )}

@@ -106,7 +106,7 @@ export default function GastosPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-brand-text">Gastos</h1>
           <p className="text-brand-muted text-sm mt-1">Gastos categorizados con IA</p>
@@ -258,7 +258,7 @@ export default function GastosPage() {
                             className="text-xs font-medium px-2 py-1 rounded-full"
                             style={{
                               backgroundColor: (CATEGORY_COLORS[tx.category || "otros"] || "#999") + "15",
-                              color: CATEGORY_COLORS[tx.category || "otros"] || "#999",
+                              color: `color-mix(in srgb, ${CATEGORY_COLORS[tx.category || "otros"] || "#999"} 60%, black)`,
                             }}
                           >
                             {CATEGORY_LABELS[tx.category || "otros"]}

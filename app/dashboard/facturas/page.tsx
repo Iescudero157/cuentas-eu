@@ -24,7 +24,7 @@ const InvoicePDFButton = dynamic(() => import("@/components/InvoicePDF"), { ssr:
 
 const STATUS_STYLES: Record<string, { bg: string; text: string; label: string; icon: React.ReactNode }> = {
   cobrada: { bg: "bg-brand-success/10", text: "text-brand-success", label: "Cobrada", icon: <CheckCircle className="w-3 h-3" /> },
-  pendiente: { bg: "bg-brand-warning/10", text: "text-brand-warning", label: "Pendiente", icon: <Clock className="w-3 h-3" /> },
+  pendiente: { bg: "bg-brand-warning/10", text: "text-amber-700", label: "Pendiente", icon: <Clock className="w-3 h-3" /> },
   vencida: { bg: "bg-brand-danger/10", text: "text-brand-danger", label: "Vencida", icon: <AlertTriangle className="w-3 h-3" /> },
 };
 
@@ -467,7 +467,7 @@ export default function FacturasPage() {
               <Download className="w-4 h-4" /> Exportar a contabilidad <ChevronDown className="w-3 h-3" />
             </button>
             {showExport && (
-              <div className="absolute right-0 top-10 z-50 bg-white border border-brand-border rounded-xl shadow-lg w-52 py-1">
+              <div className="absolute right-0 top-full mt-1 z-50 bg-white border border-brand-border rounded-xl shadow-lg w-52 py-1">
                 <p className="px-4 py-2 text-xs text-brand-muted font-medium uppercase tracking-wide">Formato</p>
                 {[
                   { label: "CSV genérico", fn: () => exportGenericCSV(vigentes) },
@@ -633,7 +633,7 @@ export default function FacturasPage() {
                           {esRectificativa && (
                             <span
                               title={`Factura rectificativa${rectificada ? ` de ${rectificada.number}` : ""} (art. 15 RD 1619/2012), en la serie de rectificativas.`}
-                              className="text-[10px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded bg-brand-warning/10 text-brand-warning whitespace-nowrap"
+                              className="text-[10px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded bg-brand-warning/10 text-amber-700 whitespace-nowrap"
                             >
                               Rectificativa
                             </span>

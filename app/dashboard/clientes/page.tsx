@@ -61,7 +61,7 @@ export default function ClientesPage() {
   }
 
   async function handleDelete(id: string) {
-    if (confirm("Eliminar este cliente?")) {
+    if (confirm("¿Eliminar este cliente?")) {
       await deleteClient(id);
     }
   }
@@ -125,7 +125,7 @@ export default function ClientesPage() {
           <div className="p-12 text-center">
             <Building2 className="w-10 h-10 text-brand-muted mx-auto mb-3" />
             <p className="text-brand-muted text-sm">
-              {search ? "No se encontraron clientes" : "Aun no tienes clientes"}
+              {search ? "No se encontraron clientes" : "Aún no tienes clientes"}
             </p>
             {!search && (
               <button onClick={openNew} className="mt-3 text-sm text-brand-blue font-medium hover:underline">
@@ -141,7 +141,7 @@ export default function ClientesPage() {
                   <th className="text-left px-6 py-3 text-brand-muted font-medium">Nombre</th>
                   <th className="text-left px-6 py-3 text-brand-muted font-medium">NIF/CIF</th>
                   <th className="text-left px-6 py-3 text-brand-muted font-medium">Email</th>
-                  <th className="text-left px-6 py-3 text-brand-muted font-medium">Telefono</th>
+                  <th className="text-left px-6 py-3 text-brand-muted font-medium">Teléfono</th>
                   <th className="text-center px-6 py-3 text-brand-muted font-medium">Acciones</th>
                 </tr>
               </thead>
@@ -194,7 +194,7 @@ export default function ClientesPage() {
 
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-brand-text mb-1">Nombre / Razon social *</label>
+                <label className="block text-sm font-medium text-brand-text mb-1">Nombre / Razón social *</label>
                 <input
                   type="text"
                   value={form.name}
@@ -215,7 +215,7 @@ export default function ClientesPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-brand-text mb-1">Telefono</label>
+                  <label className="block text-sm font-medium text-brand-text mb-1">Teléfono</label>
                   <input
                     type="tel"
                     value={form.phone}
@@ -236,12 +236,12 @@ export default function ClientesPage() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-brand-text mb-1">Direccion</label>
+                <label className="block text-sm font-medium text-brand-text mb-1">Dirección</label>
                 <input
                   type="text"
                   value={form.address}
                   onChange={(e) => setForm({ ...form, address: e.target.value })}
-                  placeholder="Calle, numero, CP, ciudad"
+                  placeholder="Calle, número, CP, ciudad"
                   className="w-full px-3 py-2 border border-brand-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue/20"
                 />
               </div>

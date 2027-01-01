@@ -142,7 +142,7 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
   );
 
   return (
-    <div className="flex h-screen bg-brand-gray">
+    <div data-panel className="flex h-screen bg-brand-gray">
       {/* Desktop sidebar */}
       <aside className="hidden lg:flex w-64 bg-white border-r border-brand-border flex-col shrink-0">
         {sidebar}
@@ -191,7 +191,7 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
         </header>
 
         {/* Page content */}
-        <main className="flex-1 overflow-auto p-4 lg:p-8">
+        <main className="flex-1 overflow-auto p-4 pb-24 lg:p-8 lg:pb-24">
           <AvisoPoliticaPrivacidad />
           {!isDemo && user && <AvisoCambioResponsable usuarioId={user.id} alta={user.created_at} />}
           {children}

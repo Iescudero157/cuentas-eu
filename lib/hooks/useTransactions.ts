@@ -109,13 +109,13 @@ export function useTransactions(options?: UseTransactionsOptions): UseTransactio
 
       if (!res.ok) {
         const data = await res.json();
-        throw new Error(data.error || "Error creando transaccion");
+        throw new Error(data.error || "Error creando transacción");
       }
 
       await fetchTransactions();
       return true;
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Error creando transaccion");
+      setError(err instanceof Error ? err.message : "Error creando transacción");
       return false;
     }
   }, [user, isDemo, fetchTransactions]);
@@ -129,12 +129,12 @@ export function useTransactions(options?: UseTransactionsOptions): UseTransactio
     try {
       const res = await fetch(`/api/transactions/${id}`, { method: "DELETE" });
       if (!res.ok) {
-        throw new Error("Error eliminando transaccion");
+        throw new Error("Error eliminando transacción");
       }
       await fetchTransactions();
       return true;
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Error eliminando transaccion");
+      setError(err instanceof Error ? err.message : "Error eliminando transacción");
       return false;
     }
   }, [user, isDemo, fetchTransactions]);

@@ -14,7 +14,7 @@ type Scenario = "conservador" | "base" | "optimista";
 const SCENARIO_CONFIG: Record<Scenario, { label: string; color: string; incomeMultiplier: number; expenseMultiplier: number; description: string }> = {
   conservador: {
     label: "Conservador",
-    color: "bg-brand-warning/10 text-brand-warning border-brand-warning/30",
+    color: "bg-brand-warning/10 text-amber-700 border-brand-warning/30",
     incomeMultiplier: 0.80,
     expenseMultiplier: 1.05,
     description: "Ingresos −20%, gastos +5%",
@@ -186,7 +186,7 @@ export default function CashFlowPage() {
             <Info className="w-3.5 h-3.5" /> Basado en tus últimos 3 meses
           </span>
         </div>
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           {(["conservador", "base", "optimista"] as Scenario[]).map((s) => {
             const cfg = SCENARIO_CONFIG[s];
             const active = scenario === s;

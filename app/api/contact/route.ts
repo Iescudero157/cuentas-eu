@@ -131,11 +131,12 @@ async function getGmailAccessToken(): Promise<string> {
 
 // ── Send email via Gmail REST API ─────────────────────────────────────────────
 async function sendGmailMessage({
-  accessToken, from, to, subject, html,
+  accessToken, from, to, replyTo, subject, html,
 }: {
   accessToken: string;
   from: string;
   to: string;
+  replyTo?: string;
   subject: string;
   html: string;
 }) {
@@ -145,6 +146,7 @@ async function sendGmailMessage({
   const raw = [
     `From: ${from}`,
     `To: ${to}`,
+    ...(replyTo ? [`Reply-To: ${replyTo}`] : []),
     `Subject: ${subjectEncoded}`,
     `MIME-Version: 1.0`,
     `Content-Type: multipart/alternative; boundary="${boundary}"`,
@@ -287,6 +289,8 @@ async function sendWelcomeEmail({
     accessToken,
     from: `"KUENTAS.EU" <${GMAIL_USER}>`,
     to: email,
+    // El correo invita a responder: las respuestas van al buzón de la empresa, no a la cuenta que lo envía.
+    replyTo: "info@milbrotes.com",
     subject,
     html,
   });

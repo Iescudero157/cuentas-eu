@@ -13,9 +13,17 @@
     var estilo = document.createElement('style');
     estilo.setAttribute('data-kuentas-sara', 'derecha');
     estilo.textContent = '.va-trigger.va-bottom-left{left:auto !important;right:20px !important;}' +
-      // En el móvil, con el rótulo, tapaba «Crear Cuenta Gratis» al llegar al alta: donde hay contraseña queda solo el círculo.
-      '@media (max-width:480px){body:has(input[type=password]) .va-trigger{padding:8px !important;gap:0 !important;}' +
-      'body:has(input[type=password]) .va-trigger .va-label{display:none !important;}}';
+      // En el móvil, en el panel y donde hay contraseña queda solo el círculo: con el rótulo tapaba botones y enlaces.
+      '@media (max-width:480px){body:has([data-panel],input[type=password]) .va-trigger{padding:8px !important;gap:0 !important;}' +
+      'body:has([data-panel],input[type=password]) .va-trigger .va-label{display:none !important;}}' +
+      // Acceso y altas: no flota; va al final de la página, en un hueco propio (1-ene-2027: en /login pisaba «Regístrate gratis»).
+      '@media (max-width:1023px){body:has(input[type=password]):not(:has([data-panel])){position:relative;}' +
+      'body:has(input[type=password]):not(:has([data-panel])) .min-h-screen{padding-bottom:96px !important;}' +
+      'body:has(input[type=password]):not(:has([data-panel])) .va-trigger{position:absolute !important;}}' +
+      // Con el menú del móvil o un diálogo abierto, se esconde: tapaba «Crear cuenta» en el menú.
+      'body:has(.fixed.inset-0) .va-trigger{display:none !important;}' +
+      // Sitio para que al final de las páginas no tape los enlaces del pie.
+      'footer{padding-bottom:96px !important;}';
     (document.head || document.documentElement).appendChild(estilo);
   } catch (e) {}
 

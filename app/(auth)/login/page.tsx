@@ -109,7 +109,7 @@ function LoginForm() {
             <div>
               <p className="text-sm font-semibold text-brand-blue">Modo Demo disponible</p>
               <p className="text-xs text-brand-muted mt-0.5">
-                Puedes explorar la app sin registrarte usando el boton &quot;Probar sin registro&quot;
+                Puedes explorar la app sin registrarte usando el botón &quot;Probar sin registro&quot;
               </p>
             </div>
           </div>
@@ -197,9 +197,9 @@ function LoginForm() {
           </button>
 
           <p className="mt-6 text-center text-sm text-brand-muted">
-            No tienes cuenta?{" "}
+            ¿No tienes cuenta?{" "}
             <Link href="/registro" className="text-brand-blue font-medium hover:underline">
-              Registrate gratis
+              Regístrate gratis
             </Link>
           </p>
         </div>
@@ -213,7 +213,7 @@ function LoginForm() {
             Importa tus movimientos, categoriza gastos con IA, estima impuestos y factura. Todo en un solo sitio.
           </p>
           <div className="grid grid-cols-2 gap-4 text-left">
-            {["Importacion CSV", "IA integrada", "IVA + IRPF auto", "Facturas legales"].map((item) => (
+            {["Importación CSV", "IA integrada", "IVA + IRPF auto", "Facturas legales"].map((item) => (
               <div key={item} className="bg-white/10 backdrop-blur-sm rounded-lg p-4">
                 <p className="text-sm font-medium">{item}</p>
               </div>

@@ -179,7 +179,7 @@ export default function PreciosPage() {
         </form>
       )}
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-28">
         <Link
           href="/"
           className="inline-flex items-center gap-1.5 text-sm text-brand-muted hover:text-brand-blue transition mb-10"

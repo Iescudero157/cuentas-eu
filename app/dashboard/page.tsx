@@ -124,7 +124,7 @@ export default function DashboardPage() {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {kpis.map((kpi) => (
           <div key={kpi.label} className="bg-white rounded-xl p-5 border border-brand-border/50 shadow-sm">
-            <div className="flex items-center justify-between mb-3">
+            <div className="flex items-center justify-between gap-2 mb-3">
               <span className="text-sm text-brand-muted">{kpi.label}</span>
               <div className={`w-9 h-9 rounded-lg ${kpi.bg} flex items-center justify-center`}>
                 <kpi.icon className={`w-5 h-5 ${kpi.color}`} />
@@ -147,16 +147,16 @@ export default function DashboardPage() {
             {alerts.slice(0, 3).map((alert) => (
               <div
                 key={alert.id}
-                className={`flex items-center justify-between text-sm p-2 rounded-lg ${
+                className={`flex items-center justify-between gap-3 text-sm p-2 rounded-lg ${
                   alert.urgent ? "bg-brand-danger/5" : "bg-white"
                 }`}
               >
                 <div className="flex items-center gap-2">
                   <Clock className={`w-4 h-4 ${alert.urgent ? "text-brand-danger" : "text-brand-muted"}`} />
-                  <span className="font-medium">{alert.modelo}</span>
+                  <span className="font-medium whitespace-nowrap">{alert.modelo}</span>
                   <span className="text-brand-muted">- {alert.description}</span>
                 </div>
-                <span className={`font-medium ${alert.urgent ? "text-brand-danger" : "text-brand-muted"}`}>
+                <span className={`font-medium whitespace-nowrap ${alert.urgent ? "text-brand-danger" : "text-brand-muted"}`}>
                   {alert.daysLeft === 0 ? "HOY" : `${alert.daysLeft} días`}
                 </span>
               </div>

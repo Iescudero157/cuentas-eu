@@ -256,7 +256,7 @@ function InvoiceDoc({ invoice, issuerName, issuerNif, issuerAddress }: InvoiceDo
 
         {/* Footer */}
         <View style={styles.footer}>
-          <Text style={styles.footerText}>KUENTAS.EU - Gestion financiera con IA para autonomos</Text>
+          <Text style={styles.footerText}>KUENTAS.EU - Gestión financiera con IA para autónomos</Text>
           <Text style={styles.footerText}>kuentas.eu</Text>
         </View>
       </Page>
@@ -332,9 +332,9 @@ function ServerPDFButton({ invoice, compact }: { invoice: Invoice; compact: bool
 
 export default function InvoicePDFButton({
   invoice,
-  issuerName = "Autonomo Demo",
+  issuerName = "Autónomo Demo",
   issuerNif = "12345678A",
-  issuerAddress = "Madrid, Espana",
+  issuerAddress = "Madrid, España",
   compact = false,
 }: InvoicePDFButtonProps) {
   // Facturas reales (tienen estado fiscal de BD): PDF de servidor con QR.

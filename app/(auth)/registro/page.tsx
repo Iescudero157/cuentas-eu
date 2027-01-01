@@ -40,7 +40,7 @@ function PlanSelector() {
               <div className="flex-1">
                 <div className="flex items-center justify-between">
                   <h2 className="font-bold text-brand-text">Registro Profesional</h2>
-                  <span className="text-xs font-semibold text-brand-green bg-brand-green/10 px-2 py-0.5 rounded-full">Gratis</span>
+                  <span className="text-xs font-semibold text-green-700 bg-brand-green/10 px-2 py-0.5 rounded-full">Gratis</span>
                 </div>
                 <p className="text-sm text-brand-muted mt-0.5">Autónomos, freelancers y creadores de contenido</p>
               </div>
@@ -54,9 +54,9 @@ function PlanSelector() {
                 <Building2 className="w-6 h-6 text-brand-blue" />
               </div>
               <div className="flex-1">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <h2 className="font-bold text-brand-text">Registro Empresa</h2>
-                  <span className="text-xs font-semibold text-brand-blue bg-brand-blue/10 px-2 py-0.5 rounded-full">Plan Business</span>
+                  <span className="whitespace-nowrap text-xs font-semibold text-brand-blue bg-brand-blue/10 px-2 py-0.5 rounded-full">Plan Business</span>
                 </div>
                 <p className="text-sm text-brand-muted mt-0.5">Pymes y negocios · plan Business, 29,99 €/mes</p>
               </div>
@@ -158,7 +158,7 @@ function RegistroPageOriginal() {
             <div>
               <p className="text-sm font-semibold text-brand-blue">Modo Demo disponible</p>
               <p className="text-xs text-brand-muted mt-0.5">
-                Explora todas las funcionalidades sin registrarte con el boton &quot;Probar sin registro&quot;
+                Explora todas las funcionalidades sin registrarte con el botón &quot;Probar sin registro&quot;
               </p>
             </div>
           </div>
@@ -204,7 +204,7 @@ function RegistroPageOriginal() {
               )}
             </div>
             <div>
-              <label className="block text-sm font-medium text-brand-text mb-1.5">Contrasena</label>
+              <label className="block text-sm font-medium text-brand-text mb-1.5">Contraseña</label>
               <div className="relative">
                 <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-brand-muted" />
                 <input
@@ -248,7 +248,7 @@ function RegistroPageOriginal() {
           </button>
 
           <p className="mt-6 text-center text-sm text-brand-muted">
-            Ya tienes cuenta?{" "}
+            ¿Ya tienes cuenta?{" "}
             <Link href="/login" className="text-brand-blue font-medium hover:underline">
               Iniciar sesión
             </Link>
@@ -264,10 +264,10 @@ function RegistroPageOriginal() {
           </p>
           <div className="space-y-3 text-left">
             {[
-              "Importacion de movimientos por CSV",
-              "Categorizacion IA de gastos",
-              "Estimacion IVA + IRPF en tiempo real",
-              "Facturas legales con numeracion",
+              "Importación de movimientos por CSV",
+              "Categorización IA de gastos",
+              "Estimación IVA + IRPF en tiempo real",
+              "Facturas legales con numeración",
               "Alertas de fechas fiscales",
             ].map((item) => (
               <div key={item} className="flex items-center gap-3 bg-white/10 backdrop-blur-sm rounded-lg p-3">

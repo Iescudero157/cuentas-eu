@@ -392,23 +392,23 @@ export default function ImpuestosPage() {
             </button>
           </div>
           <div className="space-y-3">
-            <div className="flex justify-between text-sm">
+            <div className="flex justify-between gap-4 text-sm">
               <span className="text-brand-muted">IVA repercutido (facturado)</span>
-              <span className="font-medium text-brand-success">+{formatCurrency(currentQuarterData.ivaRepercutido)}</span>
+              <span className="font-medium whitespace-nowrap text-brand-success">+{formatCurrency(currentQuarterData.ivaRepercutido)}</span>
             </div>
-            <div className="flex justify-between text-sm">
+            <div className="flex justify-between gap-4 text-sm">
               <span className="text-brand-muted">IVA soportado (gastos)</span>
-              <span className="font-medium text-brand-danger">−{formatCurrency(currentQuarterData.ivaSoportado)}</span>
+              <span className="font-medium whitespace-nowrap text-brand-danger">−{formatCurrency(currentQuarterData.ivaSoportado)}</span>
             </div>
             {currentQuarterData.ivaCompensado > 0 && (
-              <div className="flex justify-between text-sm">
+              <div className="flex justify-between gap-4 text-sm">
                 <span className="text-brand-muted">A compensar de trimestres anteriores de {year}</span>
-                <span className="font-medium">−{formatCurrency(currentQuarterData.ivaCompensado)}</span>
+                <span className="font-medium whitespace-nowrap">−{formatCurrency(currentQuarterData.ivaCompensado)}</span>
               </div>
             )}
-            <div className="border-t border-brand-border pt-3 flex justify-between">
+            <div className="border-t border-brand-border pt-3 flex justify-between gap-4">
               <span className="font-semibold">A pagar a Hacienda</span>
-              <span className="text-xl font-bold text-brand-blue">{formatCurrency(currentQuarterData.ivaAPagar)}</span>
+              <span className="text-xl font-bold whitespace-nowrap text-brand-blue">{formatCurrency(currentQuarterData.ivaAPagar)}</span>
             </div>
             {currentQuarterData.ivaACompensar > 0 && (
               <p className="text-xs text-brand-muted">
@@ -480,36 +480,36 @@ export default function ImpuestosPage() {
                 {sinObligacion}
               </p>
             )}
-            <div className="flex justify-between text-sm">
+            <div className="flex justify-between gap-4 text-sm">
               <span className="text-brand-muted">Ingresos (sin IVA)</span>
-              <span className="font-medium">{formatCurrency(currentQuarterData.ingresosAcumulados)}</span>
+              <span className="font-medium whitespace-nowrap">{formatCurrency(currentQuarterData.ingresosAcumulados)}</span>
             </div>
-            <div className="flex justify-between text-sm">
+            <div className="flex justify-between gap-4 text-sm">
               <span className="text-brand-muted">Gastos deducibles</span>
-              <span className="font-medium text-brand-danger">−{formatCurrency(currentQuarterData.gastosAcumulados)}</span>
+              <span className="font-medium whitespace-nowrap text-brand-danger">−{formatCurrency(currentQuarterData.gastosAcumulados)}</span>
             </div>
-            <div className="flex justify-between text-sm">
+            <div className="flex justify-between gap-4 text-sm">
               <span className="text-brand-muted">{textoTipo(currentQuarterData.tipoPagoFraccionado)} del rendimiento ({formatCurrency(currentQuarterData.rendimientoAcumulado)})</span>
-              <span className="font-medium">{formatCurrency(currentQuarterData.cuotaAcumulada)}</span>
+              <span className="font-medium whitespace-nowrap">{formatCurrency(currentQuarterData.cuotaAcumulada)}</span>
             </div>
-            <div className="flex justify-between text-sm">
+            <div className="flex justify-between gap-4 text-sm">
               <span className="text-brand-muted">Retenciones ya practicadas</span>
-              <span className="font-medium">−{formatCurrency(currentQuarterData.retencionesAcumuladas)}</span>
+              <span className="font-medium whitespace-nowrap">−{formatCurrency(currentQuarterData.retencionesAcumuladas)}</span>
             </div>
-            <div className="flex justify-between text-sm">
+            <div className="flex justify-between gap-4 text-sm">
               <span className="text-brand-muted">Pagos de trimestres anteriores (estimados)</span>
-              <span className="font-medium">−{formatCurrency(currentQuarterData.pagosAnteriores)}</span>
+              <span className="font-medium whitespace-nowrap">−{formatCurrency(currentQuarterData.pagosAnteriores)}</span>
             </div>
-            <div className="border-t border-brand-border pt-3 flex justify-between">
+            <div className="border-t border-brand-border pt-3 flex justify-between gap-4">
               <span className="font-semibold">IRPF a pagar</span>
-              <span className="text-xl font-bold text-brand-success">{formatCurrency(currentQuarterData.irpfAPagar)}</span>
+              <span className="text-xl font-bold whitespace-nowrap text-brand-success">{formatCurrency(currentQuarterData.irpfAPagar)}</span>
             </div>
-            <div className="flex justify-between text-sm">
+            <div className="flex justify-between gap-4 text-sm">
               <span className="text-brand-muted">
                 En estimación directa simplificada (restando {formatCurrency(currentQuarterData.dificilJustificacion)} de
                 gastos de difícil justificación)
               </span>
-              <span className="font-medium text-brand-success">{formatCurrency(currentQuarterData.irpfAPagarSimplificada)}</span>
+              <span className="font-medium whitespace-nowrap text-brand-success">{formatCurrency(currentQuarterData.irpfAPagarSimplificada)}</span>
             </div>
             <p className="text-xs text-brand-muted leading-relaxed">
               {textoTipo130(year, tramo)} {textoDificilJustificacion(year)} {TEXTO_FUERA_DEL_130}
@@ -521,7 +521,7 @@ export default function ImpuestosPage() {
 
       {/* Quarterly overview */}
       <div className="bg-white rounded-xl border border-brand-border/50 shadow-sm overflow-hidden">
-        <div className="p-6 border-b border-brand-border flex items-center justify-between">
+        <div className="p-6 border-b border-brand-border flex items-center justify-between gap-4">
           <h3 className="font-semibold text-brand-text">Resumen anual {year}</h3>
           {!sin130 && (
             <button
@@ -586,7 +586,7 @@ export default function ImpuestosPage() {
             {alerts.map((alert) => (
               <div
                 key={alert.id}
-                className={`flex items-center justify-between p-3 rounded-lg border ${
+                className={`flex items-center justify-between gap-4 p-3 rounded-lg border ${
                   alert.urgent ? "border-brand-danger/30 bg-brand-danger/5" : "border-brand-border/50"
                 }`}
               >
@@ -597,7 +597,7 @@ export default function ImpuestosPage() {
                     <p className="text-xs text-brand-muted">{alert.description}</p>
                   </div>
                 </div>
-                <div className="text-right">
+                <div className="text-right whitespace-nowrap">
                   <p className={`text-sm font-bold ${alert.urgent ? "text-brand-danger" : "text-brand-text"}`}>
                     {alert.daysLeft === 0 ? "HOY" : `${alert.daysLeft} días`}
                   </p>

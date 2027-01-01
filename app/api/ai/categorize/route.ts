@@ -92,6 +92,6 @@ El campo deductible indica si es deducible como gasto de empresa en Espana.`
     category,
     confidence,
     deductible: category !== "otros",
-    reason: `Categoria asignada por reglas basadas en palabras clave. ${openaiKey ? "" : "Configura OPENAI_API_KEY para IA real."}`,
+    reason: `Categoría asignada por reglas basadas en palabras clave. ${openaiKey ? "" : "Configura OPENAI_API_KEY para IA real."}`,
   });
 }

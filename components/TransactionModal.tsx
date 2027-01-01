@@ -26,8 +26,8 @@ const CATEGORIES: { value: ExpenseCategory; label: string }[] = [
   { value: "transporte", label: "Transporte" },
   { value: "comida", label: "Comida" },
   { value: "marketing", label: "Marketing" },
-  { value: "telefono", label: "Telefono" },
-  { value: "formacion", label: "Formacion" },
+  { value: "telefono", label: "Teléfono" },
+  { value: "formacion", label: "Formación" },
   { value: "seguros", label: "Seguros" },
   { value: "material", label: "Material oficina" },
   { value: "servicios", label: "Servicios" },
@@ -107,13 +107,13 @@ export default function TransactionModal({ type, onSave, onClose }: TransactionM
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-brand-text mb-1">Descripcion *</label>
+            <label className="block text-sm font-medium text-brand-text mb-1">Descripción *</label>
             <input
               type="text"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               onBlur={() => { if (type === "gasto" && description) categorizeWithAI(); }}
-              placeholder={type === "ingreso" ? "Desarrollo web para cliente" : "Suscripcion Figma Pro"}
+              placeholder={type === "ingreso" ? "Desarrollo web para cliente" : "Suscripción Figma Pro"}
               required
               className="w-full px-3 py-2 border border-brand-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue/20 focus:border-brand-blue"
             />
@@ -142,7 +142,7 @@ export default function TransactionModal({ type, onSave, onClose }: TransactionM
               >
                 <option value={21}>21% General</option>
                 <option value={10}>10% Reducido</option>
-                <option value={4}>4% Super reducido</option>
+                <option value={4}>4% Superreducido</option>
                 <option value={0}>0% Exento</option>
               </select>
             </div>
@@ -202,7 +202,7 @@ export default function TransactionModal({ type, onSave, onClose }: TransactionM
           {type === "gasto" && (
             <div>
               <div className="flex items-center justify-between mb-1">
-                <label className="block text-sm font-medium text-brand-text">Categoria</label>
+                <label className="block text-sm font-medium text-brand-text">Categoría</label>
                 {description && (
                   <button
                     type="button"
