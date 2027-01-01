@@ -1,6 +1,7 @@
 // Leer un ticket o una factura con la IA: qué se pide, cómo se limpia lo que llega y qué se le dice a la persona cuando
-// no se puede. Lo usan /api/scan y la pantalla de importar. La llamada está en ./openai.ts.
-import { ErrorIA, pedirJson, type PeticionJson } from "./openai.ts";
+// no se puede (./avisos.ts). Lo usa /api/scan. La llamada está en ./claude.ts.
+import { AVISO_IA_CAIDA, AVISO_IA_ILEGIBLE, AVISO_PDF_CLAVE, AVISO_PDF_LARGO } from "./avisos.ts";
+import { ErrorIA, MODELOS, pedirJson, type PeticionJson } from "./claude.ts";
 
 export const CATEGORIAS = [
   "software", "hardware", "coworking", "transporte", "comida", "marketing",
@@ -22,23 +23,24 @@ export interface TicketLeido {
   notes: string | null;
 }
 
-const A_MANO = "La foto sigue aquí: escribe tú los datos y guárdalos igual.";
-export const AVISO_IA_CAIDA = `Ahora mismo no podemos leer el documento. ${A_MANO} También puedes volver a intentarlo en unos minutos.`;
-export const AVISO_IA_ILEGIBLE = `No hemos podido leer el documento. ${A_MANO} También puedes probar con una foto más clara.`;
-export const AVISO_NO_ES_TICKET = `En la imagen no vemos un ticket ni una factura. ${A_MANO}`;
-
-/** Lo que contesta /api/scan cuando no hay lectura. `a_mano` abre el formulario vacío, con la foto al lado. */
-export function respuestaSinLectura(err: unknown): { estado: number; cuerpo: { error: string; a_mano: true } } {
-  const deLaImagen =
-    err instanceof ErrorIA &&
-    ["respuesta_ilegible", "respuesta_cortada", "rechazo_del_modelo", "peticion_rechazada"].includes(err.motivo);
-  return { estado: deLaImagen ? 422 : 503, cuerpo: { error: deLaImagen ? AVISO_IA_ILEGIBLE : AVISO_IA_CAIDA, a_mano: true } };
+/** Lo que contesta /api/scan cuando no hay lectura. `a_mano` abre el formulario vacío, con el documento al lado. */
+export function respuestaSinLectura(err: unknown, pdfCifrado = false): { estado: number; cuerpo: { error: string; a_mano: true } } {
+  const motivo = err instanceof ErrorIA ? err.motivo : null;
+  const aviso =
+    motivo === "documento_largo"
+      ? AVISO_PDF_LARGO
+      : motivo === "peticion_rechazada" && pdfCifrado
+        ? AVISO_PDF_CLAVE
+        : motivo !== null && ["fichero_ilegible", "respuesta_ilegible", "respuesta_cortada", "rechazo_del_modelo"].includes(motivo)
+          ? AVISO_IA_ILEGIBLE
+          : AVISO_IA_CAIDA;
+  return { estado: aviso === AVISO_IA_CAIDA ? 503 : 422, cuerpo: { error: aviso, a_mano: true } };
 }
 
-const SISTEMA = `Eres un asistente contable para autónomos españoles. Analiza la imagen de una factura, ticket de compra o recibo y extrae sus datos.
+const SISTEMA = `Eres un asistente contable para autónomos españoles. Analiza la foto o el PDF de una factura, ticket de compra o recibo y extrae sus datos.
 
 Reglas importantes:
-- is_document: false si la imagen no es una factura, un ticket ni un recibo. Entonces no inventes nada: null en todos los números y textos.
+- is_document: false si no es una factura, un ticket ni un recibo. Entonces no inventes nada: null en todos los números y textos.
 - No inventes nunca un dato: si un campo no se lee o no aparece, null. Si dudas de una cifra o de la fecha, null y dilo en notes.
 - date: formato YYYY-MM-DD. En España la fecha va como día/mes/año: 05/12/26 es 2026-12-05.
 - vendor: nombre de quien emite el documento. description: el concepto, en pocas palabras.
@@ -46,10 +48,14 @@ Reglas importantes:
 - subtotal: la base imponible. iva_amount: la cuota de IVA. Con varios tipos de IVA, la suma de las bases y la suma de las cuotas.
 - iva_rate: 0, 4, 10 o 21. Con varios tipos de IVA, el de la base más alta, y dilo en notes.
 - Si el documento no desglosa la base o la cuota, null: no las calcules.
+- Si hay varias facturas o tickets, los datos del primero, y dilo en notes.
 - type: "gasto" para tickets y facturas de compra (lo más habitual), "ingreso" si es una factura emitida por el autónomo a un cliente.
 - deductible: true si el gasto es deducible como gasto de actividad profesional en España.
 - confidence: entre 0 y 1, según lo bien que se lee el documento.
-- notes: en castellano y breve, solo si hay algo que revisar; si no, null.`;
+- notes: en castellano y en una frase, solo si hay una cifra, una fecha u otro dato del documento que revisar; si no, null. No des consejos fiscales.`;
+
+/** Ocho páginas llenas de letra, o veinticinco casi vacías. Un PDF enorme costaría mucho más que cualquier ticket. */
+const MAX_TOKENS_PDF = 45_000;
 
 const nulo = (tipo: "string" | "number") => ({ type: [tipo, "null"] });
 
@@ -59,7 +65,7 @@ const PROPIEDADES: Record<string, unknown> = {
   vendor: nulo("string"),
   description: nulo("string"),
   subtotal: nulo("number"),
-  iva_rate: { type: ["number", "null"], enum: [0, 4, 10, 21, null] },
+  iva_rate: { anyOf: [{ type: "number", enum: [0, 4, 10, 21] }, { type: "null" }] },
   iva_amount: nulo("number"),
   total: nulo("number"),
   type: { type: "string", enum: ["gasto", "ingreso"] },
@@ -69,23 +75,39 @@ const PROPIEDADES: Record<string, unknown> = {
   notes: nulo("string"),
 };
 
-export function peticionTicket(mimeType: string, base64: string): PeticionJson {
+export type Formato = "image/jpeg" | "image/png" | "image/webp" | "image/gif" | "application/pdf";
+
+/** El formato, por los primeros bytes: el que dice el navegador sale de la extensión, y la IA rechaza el que no coincide. */
+export function formatoDe(bytes: Buffer): Formato | null {
+  const en = (desde: number, hasta: number) => bytes.toString("latin1", desde, hasta);
+  if (en(0, 3) === "\xff\xd8\xff") return "image/jpeg";
+  if (en(0, 4) === "\x89PNG") return "image/png";
+  if (en(0, 4) === "GIF8") return "image/gif";
+  if (en(0, 4) === "RIFF" && en(8, 12) === "WEBP") return "image/webp";
+  return en(0, 1024).includes("%PDF-") ? "application/pdf" : null;
+}
+
+export function peticionTicket(formato: Formato, base64: string): PeticionJson {
+  const pdf = formato === "application/pdf";
   return {
+    modelo: MODELOS.ticket,
     sistema: SISTEMA,
     usuario: [
-      { type: "image_url", image_url: { url: `data:${mimeType};base64,${base64}`, detail: "high" } },
+      pdf
+        ? { type: "document", source: { type: "base64", media_type: formato, data: base64 } }
+        : { type: "image", source: { type: "base64", media_type: formato, data: base64 } },
       { type: "text", text: "Extrae los datos contables de este documento." },
     ],
-    nombre: "ticket",
     esquema: {
       type: "object",
       properties: PROPIEDADES,
       required: Object.keys(PROPIEDADES),
       additionalProperties: false,
     },
-    maxTokens: 800,
+    maxTokens: 4_000,
     // La función de Vercel se corta a los 30 s: hay que contestar antes para poder dar el aviso.
     esperaMs: 24_000,
+    ...(pdf && { maxEntrada: MAX_TOKENS_PDF }),
   };
 }
 
@@ -135,18 +157,18 @@ export function limpiarTicket(d: Record<string, unknown>): TicketLeido {
 }
 
 export interface LecturaTicket {
-  /** null cuando la imagen no es un ticket. */
+  /** null cuando el documento no es un ticket ni una factura. */
   ticket: TicketLeido | null;
   textoIA: string;
 }
 
 export async function leerTicket(
   clave: string,
-  mimeType: string,
+  formato: Formato,
   base64: string,
   pedir: typeof fetch = fetch
 ): Promise<LecturaTicket> {
-  const { texto: textoIA, datos } = await pedirJson(clave, peticionTicket(mimeType, base64), pedir);
+  const { texto: textoIA, datos } = await pedirJson(clave, peticionTicket(formato, base64), pedir);
   const ticket = limpiarTicket(datos);
   const vacio = ticket.total === null && ticket.subtotal === null && !ticket.vendor && !ticket.date;
   return { ticket: datos.is_document === false || vacio ? null : ticket, textoIA };

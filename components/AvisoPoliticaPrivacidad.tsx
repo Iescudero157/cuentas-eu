@@ -7,7 +7,7 @@ import { X } from "lucide-react";
 // Aviso de la política de privacidad del 1-ene-2027 (la fecha y la clave cambian con cada versión de /privacidad:
 // con la clave vieja, quien cerró el aviso anterior no vería este). Sale una vez por navegador: al cerrarlo queda apuntado en
 // localStorage, sin tocar la base de datos. Va en el flujo de la página, no flotando: no tapa nada en el móvil.
-const CLAVE = "kuentas_aviso_privacidad_20270101";
+const CLAVE = "kuentas_aviso_privacidad_20270101_ia";
 const EVENTO = "kuentas:aviso-privacidad-cerrado";
 let cerradoEnMemoria = false;
 
@@ -48,7 +48,8 @@ export default function AvisoPoliticaPrivacidad() {
       <p className="flex-1 py-1">
         Hemos actualizado la{" "}
         <Link href="/privacidad" className="text-brand-blue underline">política de privacidad</Link>{" "}
-        el 1 de enero de 2027.
+        el 1 de enero de 2027: la inteligencia artificial que lee tus tickets y propone la categoría de tus gastos es ahora de
+        Anthropic.
       </p>
       <button
         type="button"

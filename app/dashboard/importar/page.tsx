@@ -23,7 +23,8 @@ import { formatCurrency } from "@/lib/utils";
 import { desgloseTicket, separarIva, TIPO_IVA_POR_DEFECTO } from "@/lib/invoices/desglose-importado";
 import { leerArchivoCsv, parseCSV, type ParsedRow } from "@/lib/invoices/extracto-csv";
 import { fechaHoyEspana } from "@/lib/invoices/numeracion";
-import { AVISO_IA_CAIDA } from "@/lib/ai/ticket";
+import { AVISO_IA_CAIDA, AVISO_PESA, MAX_BYTES_DOCUMENTO } from "@/lib/ai/avisos";
+import { prepararFoto } from "@/lib/foto";
 
 // ─── OCR result type ──────────────────────────────────────────────────────────
 
@@ -204,8 +205,14 @@ function ImportarContent() {
     setSaveOcrResult(null);
 
     try {
+      const documento = await prepararFoto(imageFile);
+      if (documento.size > MAX_BYTES_DOCUMENTO) {
+        setScanError(AVISO_PESA);
+        escribirAMano();
+        return;
+      }
       const fd = new FormData();
-      fd.append("image", imageFile);
+      fd.append("image", documento);
       const res = await fetch("/api/scan", { method: "POST", body: fd });
       // Si la función se corta o no hay conexión, lo que llega no es JSON
       const data = await res.json().catch(() => null);
@@ -599,7 +606,7 @@ function ImportarContent() {
                 <Upload className="w-10 h-10 text-brand-muted" />
                 <div>
                   <p className="font-semibold text-brand-text">Subir archivo</p>
-                  <p className="text-xs text-brand-muted mt-1">JPEG, PNG, WEBP o PDF · máx. 10 MB</p>
+                  <p className="text-xs text-brand-muted mt-1">JPEG, PNG, WEBP o PDF (el PDF, hasta 4 MB)</p>
                 </div>
               </button>
               <input

@@ -1,0 +1,14 @@
+// Lo que se le dice a la persona cuando no se puede leer un documento. Aparte y sin dependencias: lo usa también la
+// pantalla de importar, y así el SDK de la IA se queda en el servidor.
+
+/** Vercel corta a los 4,5 MB lo que llega al servidor. Las fotos se reducen antes (lib/foto.ts); un PDF, no. */
+export const MAX_BYTES_DOCUMENTO = 4 * 1024 * 1024;
+
+const A_MANO = "El documento sigue aquí: escribe tú los datos y guárdalos igual.";
+export const AVISO_IA_CAIDA = `Ahora mismo no podemos leer el documento. ${A_MANO} También puedes volver a intentarlo en unos minutos.`;
+export const AVISO_IA_ILEGIBLE = `No hemos podido leer el documento. ${A_MANO} También puedes probar con una foto más clara.`;
+export const AVISO_NO_ES_TICKET = `En el documento no vemos un ticket ni una factura. ${A_MANO}`;
+export const AVISO_PDF_LARGO = `El PDF tiene demasiadas páginas. ${A_MANO} También puedes subir solo las de la factura.`;
+export const AVISO_PDF_CLAVE = `El PDF está protegido con contraseña. ${A_MANO} También puedes subir una copia sin contraseña.`;
+export const AVISO_PESA = `El documento pesa más de 4 MB. ${A_MANO} También puedes hacerle una foto.`;
+export const AVISO_FORMATO = `No podemos leer este tipo de archivo: usa JPEG, PNG, WEBP o PDF. ${A_MANO}`;

@@ -21,7 +21,7 @@ export default function PrivacidadPage() {
 
       <main className="max-w-4xl mx-auto px-4 py-12">
         <h1 className="text-3xl font-bold text-brand-text mb-2">Política de Privacidad</h1>
-        <p className="text-brand-muted mb-8">Última actualización: 1 de enero de 2027. El 30 de diciembre de 2026 cambió el proveedor del correo en el que recibimos el aviso de cada registro (apartado 5).</p>
+        <p className="text-brand-muted mb-8">Última actualización: 1 de enero de 2027. Desde ese día, la inteligencia artificial que lee tus tickets y propone la categoría de tus gastos es de Anthropic, en lugar de OpenAI. El 30 de diciembre de 2026 cambió el proveedor del correo en el que recibimos el aviso de cada registro (apartado 5).</p>
 
         <section className="border-l-4 border-brand-blue bg-slate-50 rounded-md px-4 py-3 mb-8 text-sm text-brand-text leading-relaxed">
           <h2 className="font-bold mb-2">Cambio de responsable del tratamiento</h2>
@@ -121,7 +121,25 @@ export default function PrivacidadPage() {
                 </a>
                 . Ambos acuerdos, consultados el 13 de diciembre de 2026.
               </li>
-              <li>OpenAI, para categorizar gastos y extraer los datos de los tickets y facturas que escaneas (OCR)</li>
+              <li>
+                Anthropic Ireland, Limited (Irlanda), cuyo modelo de inteligencia artificial, Claude, propone la categoría de tus
+                gastos y lee los tickets y facturas que escaneas. Recibe la descripción y el importe del gasto, o la foto o el
+                PDF del documento. Según sus{" "}
+                <a href="https://www.anthropic.com/legal/commercial-terms" target="_blank" rel="noopener nofollow" className="text-brand-blue underline">
+                  condiciones
+                </a>
+                , no entrena sus modelos con esos datos, y según su{" "}
+                <a href="https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data" target="_blank" rel="noopener nofollow" className="text-brand-blue underline">
+                  política de conservación
+                </a>{" "}
+                los borra en 30 días, salvo que la ley obligue a guardarlos más tiempo o haya que investigar un uso indebido.
+                Las transferencias fuera del Espacio Económico Europeo se amparan en las cláusulas contractuales tipo de la
+                Comisión Europea de su{" "}
+                <a href="https://www.anthropic.com/legal/data-processing-addendum" target="_blank" rel="noopener nofollow" className="text-brand-blue underline">
+                  acuerdo de tratamiento de datos
+                </a>
+                . Documentos consultados el 1 de enero de 2027
+              </li>
               <li>Resend, para el envío por correo electrónico de las facturas que tú decides enviar y de los avisos sobre tu plan</li>
               <li>
                 Google (Gmail y Hojas de cálculo), para enviarte el correo de bienvenida y guardar los datos de contacto de tu

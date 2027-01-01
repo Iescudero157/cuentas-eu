@@ -1,10 +1,15 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { esPlanDePago, planEfectivo } from "@/lib/plan";
-import { lineaRegistroIA } from "@/lib/ai/openai";
-import { AVISO_NO_ES_TICKET, leerTicket, respuestaSinLectura } from "@/lib/ai/ticket";
+import { MODELOS, lineaRegistroIA } from "@/lib/ai/claude";
+import { AVISO_FORMATO, AVISO_NO_ES_TICKET, AVISO_PESA, MAX_BYTES_DOCUMENTO } from "@/lib/ai/avisos";
+import { formatoDe, leerTicket, respuestaSinLectura } from "@/lib/ai/ticket";
+import { limitarTasa } from "@/lib/verifactu/seguridad-http";
 
 export const maxDuration = 30; // OCR can take a few seconds
+
+/** Documentos por cuenta y hora. Holgado: frena un uso automatizado, no a quien pasa sus tickets del mes. */
+const MAX_ESCANEOS_POR_HORA = 60;
 
 export async function POST(request: Request) {
   const supabase = await createClient();
@@ -48,23 +53,23 @@ export async function POST(request: Request) {
 
   const imageFile = formData.get("image") as File | null;
   if (!imageFile) {
-    return NextResponse.json({ error: "Se requiere una imagen (campo 'image')" }, { status: 400 });
+    return NextResponse.json({ error: "Falta el documento (campo 'image')" }, { status: 400 });
   }
 
-  const maxSizeBytes = 10 * 1024 * 1024; // 10 MB
-  if (imageFile.size > maxSizeBytes) {
-    return NextResponse.json({ error: "La imagen no puede superar los 10 MB" }, { status: 400 });
+  if (imageFile.size > MAX_BYTES_DOCUMENTO) {
+    return NextResponse.json({ error: AVISO_PESA }, { status: 400 });
   }
 
-  const allowedTypes = ["image/jpeg", "image/png", "image/webp", "image/gif", "image/heic"];
-  const mimeType = imageFile.type || "image/jpeg";
-  if (!allowedTypes.includes(mimeType) && !mimeType.startsWith("image/")) {
-    return NextResponse.json({ error: "Formato de imagen no soportado. Usa JPEG, PNG o WEBP." }, { status: 400 });
+  const bytes = Buffer.from(await imageFile.arrayBuffer());
+  const formato = formatoDe(bytes);
+  if (!formato) {
+    return NextResponse.json({ error: AVISO_FORMATO }, { status: 400 });
   }
 
-  // Convert to base64
-  const buffer = await imageFile.arrayBuffer();
-  const base64 = Buffer.from(buffer).toString("base64");
+  if (!limitarTasa(`ia-ticket:${user.id}`, MAX_ESCANEOS_POR_HORA, 60 * 60 * 1000).permitido) {
+    const { estado, cuerpo } = respuestaSinLectura(null);
+    return NextResponse.json(cuerpo, { status: estado });
+  }
 
   // Create a scan job record
   const { data: scanJob, error: jobError } = await supabase
@@ -85,16 +90,16 @@ export async function POST(request: Request) {
     await supabase.from("scan_jobs").update({ status: "error", error_message: detalle }).eq("id", scanJob.id);
   }
 
-  const openaiKey = process.env.OPENAI_API_KEY;
+  const claveIA = process.env.ANTHROPIC_API_KEY;
 
-  if (!openaiKey) {
-    await cerrarConError("[IA] escaneo: falta OPENAI_API_KEY");
+  if (!claveIA) {
+    await cerrarConError("[IA] escaneo: falta ANTHROPIC_API_KEY");
     const { estado, cuerpo } = respuestaSinLectura(null);
     return NextResponse.json(cuerpo, { status: estado });
   }
 
   try {
-    const { ticket, textoIA } = await leerTicket(openaiKey, mimeType, base64);
+    const { ticket, textoIA } = await leerTicket(claveIA, formato, bytes.toString("base64"));
 
     if (scanJob) {
       await supabase
@@ -108,8 +113,8 @@ export async function POST(request: Request) {
     }
     return NextResponse.json({ scanJobId: scanJob?.id || null, extracted: ticket });
   } catch (err) {
-    await cerrarConError(lineaRegistroIA("escaneo", err));
-    const { estado, cuerpo } = respuestaSinLectura(err);
+    await cerrarConError(lineaRegistroIA("escaneo", MODELOS.ticket, err));
+    const { estado, cuerpo } = respuestaSinLectura(err, formato === "application/pdf" && bytes.includes("/Encrypt"));
     return NextResponse.json(cuerpo, { status: estado });
   }
 }
