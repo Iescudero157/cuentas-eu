@@ -14,8 +14,8 @@ const LIMITE_FILAS = 1000;
  * Previsión fiscal del trimestre en curso y del anterior, que es el que se presenta en enero, abril, julio y octubre:
  * la misma para el inicio y para la pantalla Impuestos. Cada una trae los cuatro trimestres de su año.
  */
-export function useTaxYear(transactions: Transaction[], errorMovimientos: string | null) {
-  const { invoices, loading, error } = useInvoices();
+export function useTaxYear(transactions: Transaction[], falloMovimientos: boolean) {
+  const { invoices, loading, errorCarga: falloFacturas } = useInvoices();
   const periodos = periodosFiscales();
   const yearEnCurso = periodos.enCurso.year;
   const yearAnterior = periodos.anterior.year;
@@ -35,9 +35,9 @@ export function useTaxYear(transactions: Transaction[], errorMovimientos: string
     };
   }, [transactions, invoices, yearEnCurso, yearAnterior, sin130, tramoEnCurso, tramoAnterior]);
 
-  // Los hooks de datos caen a los de demostración si falla la carga: no se presentan como previsión real.
+  // Si falla la carga faltan datos: la previsión no se presenta como buena.
   const aviso =
-    error || errorMovimientos
+    falloFacturas || falloMovimientos
       ? "No se han podido cargar todos tus datos: esta previsión no es válida. Recarga la página."
       : invoices.length >= LIMITE_FILAS || transactions.length >= LIMITE_FILAS
         ? `La previsión solo incluye tus 1.000 ${invoices.length >= LIMITE_FILAS ? "facturas" : "movimientos"} más recientes: puede estar incompleta.`

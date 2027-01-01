@@ -4,8 +4,8 @@ import type {
 
 export const demoUser: UserProfile = {
   name: "Carlos Martínez López",
-  nif: "12345678A",
-  email: "carlos@freelance.es",
+  nif: "00000000T",
+  email: "carlos@autonomo.example",
   address: "Calle Gran Vía 42, 3B, 28013 Madrid",
   activity: "Desarrollo web y diseño digital",
   plan: "autonomo",
@@ -108,14 +108,14 @@ export const demoTransactions: Transaction[] = [
 
 export const demoInvoices: Invoice[] = [
   {
-    id: genId(), number: facturaDelMes(1), clientName: "Restaurante La Tasca S.L.", clientNif: "B12345678",
+    id: genId(), number: facturaDelMes(1), clientName: "Restaurante La Tasca S.L.", clientNif: "B00000018",
     clientAddress: "Calle Serrano 15, 28001 Madrid",
     items: [{ description: "Desarrollo sitio web responsive", quantity: 1, unitPrice: 2500, total: 2500 }],
     subtotal: 2500, iva: 525, ivaRate: 21, irpf: 375, irpfRate: 15, total: 2650,
     date: dateStr(relMonth(0), 3), dueDate: dateStr(relMonth(0), 3, 15), status: "cobrada",
   },
   {
-    id: genId(), number: facturaDelMes(2), clientName: "Startup XYZ", clientNif: "B87654321",
+    id: genId(), number: facturaDelMes(2), clientName: "Startup XYZ", clientNif: "B00000026",
     clientAddress: "Paseo de la Castellana 200, 28046 Madrid",
     items: [
       { description: "Diseño de logotipo", quantity: 1, unitPrice: 800, total: 800 },
@@ -126,21 +126,21 @@ export const demoInvoices: Invoice[] = [
     date: dateStr(relMonth(0), 4), dueDate: dateStr(relMonth(0), 4, 30), status: "pendiente",
   },
   {
-    id: genId(), number: facturaDelMes(3), clientName: "Clínica Dental Sonríe", clientNif: "B11111111",
+    id: genId(), number: facturaDelMes(3), clientName: "Clínica Dental Sonríe", clientNif: "B00000034",
     clientAddress: "Calle Alcalá 75, 28009 Madrid",
     items: [{ description: "Mantenimiento web mensual", quantity: 1, unitPrice: 450, total: 450 }],
     subtotal: 450, iva: 94.5, ivaRate: 21, irpf: 67.5, irpfRate: 15, total: 477,
     date: dateStr(relMonth(0), 5), dueDate: dateStr(relMonth(0), 5, 15), status: "cobrada",
   },
   {
-    id: genId(), number: facturaDelMes(4), clientName: "Inmobiliaria Costa", clientNif: "B22222222",
+    id: genId(), number: facturaDelMes(4), clientName: "Inmobiliaria Costa", clientNif: "B00000042",
     clientAddress: "Av. del Mediterráneo 10, 03001 Alicante",
     items: [{ description: "Landing page inmobiliaria con buscador", quantity: 1, unitPrice: 1200, total: 1200 }],
     subtotal: 1200, iva: 252, ivaRate: 21, irpf: 180, irpfRate: 15, total: 1272,
     date: dateStr(relMonth(0), 15), dueDate: dateStr(relMonth(0), 15, 30), status: "pendiente",
   },
   {
-    id: genId(), number: facturaDelMes(5), clientName: "Banco Digital S.A.", clientNif: "A99999999",
+    id: genId(), number: facturaDelMes(5), clientName: "Banco Digital S.A.", clientNif: "A00000059",
     clientAddress: "Plaza de Colón 1, 28001 Madrid",
     items: [
       { description: "Consultoría UX (40 horas)", quantity: 40, unitPrice: 80, total: 3200 },
@@ -149,7 +149,7 @@ export const demoInvoices: Invoice[] = [
     date: dateStr(relMonth(0), 18), dueDate: dateStr(relMonth(0), 18, 30), status: "pendiente",
   },
   {
-    id: genId(), number: facturaMesAnterior, clientName: "Farmacia Online S.L.", clientNif: "B33333333",
+    id: genId(), number: facturaMesAnterior, clientName: "Farmacia Online S.L.", clientNif: "B00000067",
     clientAddress: "Calle Mayor 8, 28012 Madrid",
     items: [{ description: "Desarrollo app móvil farmacia", quantity: 1, unitPrice: 4500, total: 4500 }],
     subtotal: 4500, iva: 945, ivaRate: 21, irpf: 675, irpfRate: 15, total: 4770,

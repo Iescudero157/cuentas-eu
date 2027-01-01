@@ -6,6 +6,7 @@ import { Brain, Plus, Search, X, Download, CheckCircle, Clock, Upload } from "lu
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { useTransactions } from "@/lib/hooks/useTransactions";
+import AvisoCarga from "@/components/AvisoCarga";
 import TransactionModal from "@/components/TransactionModal";
 
 const CATEGORY_COLORS: Record<string, string> = {
@@ -40,7 +41,7 @@ function savePaidIds(ids: Set<string>) {
 }
 
 export default function GastosPage() {
-  const { transactions, addTransaction } = useTransactions({ type: "gasto" });
+  const { transactions, errorCarga, addTransaction, refresh } = useTransactions({ type: "gasto" });
   const [search, setSearch] = useState("");
   const [showModal, setShowModal] = useState(false);
   const [categoryFilter, setCategoryFilter] = useState<string>("");
@@ -106,6 +107,7 @@ export default function GastosPage() {
 
   return (
     <div className="space-y-6">
+      <AvisoCarga falla={errorCarga} que="tus gastos" reintentar={refresh} />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-brand-text">Gastos</h1>
@@ -294,7 +296,7 @@ export default function GastosPage() {
                 {filtered.length === 0 && (
                   <tr>
                     <td colSpan={5} className="px-6 py-8 text-center text-brand-muted">
-                      {search || categoryFilter ? "No se encontraron gastos" : "Aún no tienes gastos registrados"}
+                      {errorCarga ? "No se han podido cargar" : search || categoryFilter ? "No se encontraron gastos" : "Aún no tienes gastos registrados"}
                     </td>
                   </tr>
                 )}

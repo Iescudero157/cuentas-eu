@@ -7,6 +7,7 @@ import {
   ReferenceLine,
 } from "recharts";
 import { formatCurrency } from "@/lib/utils";
+import AvisoCarga from "@/components/AvisoCarga";
 import { useTransactions } from "@/lib/hooks/useTransactions";
 
 type Scenario = "conservador" | "base" | "optimista";
@@ -36,7 +37,7 @@ const SCENARIO_CONFIG: Record<Scenario, { label: string; color: string; incomeMu
 };
 
 export default function CashFlowPage() {
-  const { transactions, loading } = useTransactions();
+  const { transactions, loading, errorCarga, refresh } = useTransactions();
   const [scenario, setScenario] = useState<Scenario>("base");
 
   const now = new Date();
@@ -129,6 +130,7 @@ export default function CashFlowPage() {
 
   return (
     <div className="space-y-6">
+      <AvisoCarga falla={errorCarga} que="tus movimientos" reintentar={refresh} />
       <div>
         <h1 className="text-2xl font-bold text-brand-text">Cash Flow</h1>
         <p className="text-brand-muted text-sm mt-1">Proyección de flujo de caja y simulación de escenarios de negocio</p>

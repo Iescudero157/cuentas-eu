@@ -11,6 +11,7 @@ import type { Invoice, PaymentMethod } from "@/lib/types";
 import PlanLimitBanner from "@/components/PlanLimitBanner";
 import BorradoresIaAviso from "@/components/BorradoresIaAviso";
 import { TIPOS_RECTIFICATIVA, situacionNifCliente } from "@/lib/verifactu/factura-fiscal";
+import AvisoCarga from "@/components/AvisoCarga";
 import { useClients } from "@/lib/hooks/useClients";
 
 /** Longitud máxima del motivo de una rectificativa (la misma que valida el servidor). */
@@ -108,7 +109,7 @@ function downloadFile(content: string, filename: string, mime: string) {
 
 export default function FacturasPage() {
   const {
-    invoices, loading, error: invoiceError, updateInvoiceStatus, rectificarInvoice, anularInvoice, canjearInvoice,
+    invoices, loading, error: invoiceError, errorCarga, updateInvoiceStatus, rectificarInvoice, anularInvoice, canjearInvoice, refresh,
   } = useInvoices();
   const { isDemo, profile } = useAuth();
   const { clients } = useClients();
@@ -433,6 +434,7 @@ export default function FacturasPage() {
 
   return (
     <div className="space-y-6">
+      <AvisoCarga falla={errorCarga} que="tus facturas" reintentar={refresh} />
       {/* Error banner */}
       {invoiceError && (
         <div className="bg-brand-danger/10 border border-brand-danger/30 text-brand-danger rounded-xl px-4 py-3 text-sm font-medium">
@@ -562,10 +564,14 @@ export default function FacturasPage() {
         ) : filtered.length === 0 ? (
           <div className="p-12 text-center">
             <FileText className="w-12 h-12 text-brand-border mx-auto mb-3" />
-            <p className="text-brand-muted text-sm">No hay facturas {filter !== "all" ? `con estado "${filter}"` : "todavía"}</p>
-            <Link href="/dashboard/facturas/nueva" className="mt-3 inline-block text-sm text-brand-blue font-medium hover:underline">
-              Crear primera factura →
-            </Link>
+            <p className="text-brand-muted text-sm">
+              {errorCarga ? "No se han podido cargar" : <>No hay facturas {filter !== "all" ? `con estado "${filter}"` : "todavía"}</>}
+            </p>
+            {!errorCarga && (
+              <Link href="/dashboard/facturas/nueva" className="mt-3 inline-block text-sm text-brand-blue font-medium hover:underline">
+                Crear primera factura →
+              </Link>
+            )}
           </div>
         ) : (
           <div className="overflow-x-auto">

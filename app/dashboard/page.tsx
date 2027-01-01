@@ -7,14 +7,15 @@ import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend,
 } from "recharts";
 import { formatCurrency, formatDate } from "@/lib/utils";
+import AvisoCarga from "@/components/AvisoCarga";
 import { useTransactions } from "@/lib/hooks/useTransactions";
 import { useTaxYear } from "@/lib/hooks/useTaxYear";
 import { dependeDeCifraNegocios, fechaLarga, getFiscalAlerts, nombrePeriodo } from "@/lib/tax-calculator";
 
 export default function DashboardPage() {
-  const { transactions, loading, error } = useTransactions();
+  const { transactions, loading, errorCarga, refresh } = useTransactions();
   // La misma previsión que la pantalla Impuestos
-  const impuestos = useTaxYear(transactions, error);
+  const impuestos = useTaxYear(transactions, errorCarga);
   const { enCurso, anterior, enPlazo, limite } = impuestos.periodos;
   const trimestre = impuestos.trimestres.enCurso[enCurso.trimestre - 1];
   // En enero, abril, julio y octubre, el trimestre que se presenta es el anterior: sin él, la tarjeta diría 0 €
@@ -115,6 +116,7 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-6">
+      <AvisoCarga falla={errorCarga} que="tus movimientos" reintentar={refresh} />
       <div>
         <h1 className="text-2xl font-bold text-brand-text">Dashboard</h1>
         <p className="text-brand-muted text-sm mt-1">Resumen de tus finanzas en tiempo real</p>
@@ -239,7 +241,7 @@ export default function DashboardPage() {
         <div className="divide-y divide-brand-border/50">
           {recentTx.length === 0 ? (
             <p className="px-6 py-8 text-center text-sm text-brand-muted">
-              Aún no hay transacciones. Añade tu primera transacción en Ingresos o Gastos.
+              {errorCarga ? "No se han podido cargar." : "Aún no hay transacciones. Añade tu primera transacción en Ingresos o Gastos."}
             </p>
           ) : (
             recentTx.map((tx) => (

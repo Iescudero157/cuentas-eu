@@ -16,11 +16,11 @@ export interface Client {
 }
 
 const DEMO_CLIENTS: Client[] = [
-  { id: "c1", name: "Restaurante La Tasca S.L.", nif: "B12345678", email: "admin@latasca.es", address: "Calle Serrano 15, 28001 Madrid", phone: "912345678", notes: "Cliente recurrente" },
-  { id: "c2", name: "Startup XYZ", nif: "B87654321", email: "cto@startupxyz.com", address: "Paseo de la Castellana 200, 28046 Madrid", phone: "917654321", notes: "Proyecto branding" },
-  { id: "c3", name: "Clínica Dental Sonríe", nif: "B11111111", email: "info@sonrie.es", address: "Calle Alcalá 75, 28009 Madrid", phone: "911111111", notes: "Mantenimiento mensual" },
-  { id: "c4", name: "Inmobiliaria Costa", nif: "B22222222", email: "contacto@inmocosta.es", address: "Av. del Mediterráneo 10, 03001 Alicante", phone: "965555555", notes: "Landing page" },
-  { id: "c5", name: "Banco Digital S.A.", nif: "A99999999", email: "tech@bancodigital.com", address: "Plaza de Colón 1, 28001 Madrid", phone: "919999999", notes: "Consultoría UX" },
+  { id: "c1", name: "Restaurante La Tasca S.L.", nif: "B00000018", email: "admin@latasca.example", address: "Calle Serrano 15, 28001 Madrid", phone: "912345678", notes: "Cliente recurrente" },
+  { id: "c2", name: "Startup XYZ", nif: "B00000026", email: "cto@startupxyz.example", address: "Paseo de la Castellana 200, 28046 Madrid", phone: "917654321", notes: "Proyecto branding" },
+  { id: "c3", name: "Clínica Dental Sonríe", nif: "B00000034", email: "info@clinicasonrie.example", address: "Calle Alcalá 75, 28009 Madrid", phone: "911111111", notes: "Mantenimiento mensual" },
+  { id: "c4", name: "Inmobiliaria Costa", nif: "B00000042", email: "contacto@inmocosta.example", address: "Av. del Mediterráneo 10, 03001 Alicante", phone: "965555555", notes: "Landing page" },
+  { id: "c5", name: "Banco Digital S.A.", nif: "A00000059", email: "tech@bancodigital.example", address: "Plaza de Colón 1, 28001 Madrid", phone: "919999999", notes: "Consultoría UX" },
 ];
 
 /** Guardado, o por qué no: el mensaje y, si es de un campo concreto, cuál. */
@@ -40,6 +40,8 @@ interface UseClientsReturn {
   clients: Client[];
   loading: boolean;
   error: string | null;
+  /** No se han podido cargar: la lista es la última buena (o está vacía), nunca la de la demostración. */
+  errorCarga: boolean;
   addClient: (client: Omit<Client, "id">) => Promise<ResultadoCliente>;
   updateClient: (id: string, client: Partial<Client>) => Promise<ResultadoCliente>;
   deleteClient: (id: string) => Promise<boolean>;
@@ -51,6 +53,7 @@ export function useClients(): UseClientsReturn {
   const [clients, setClients] = useState<Client[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [errorCarga, setErrorCarga] = useState(false);
 
   const fetchClients = useCallback(async () => {
     if (isDemo || !user) {
@@ -69,9 +72,9 @@ export function useClients(): UseClientsReturn {
       }
 
       setClients(data.clients || []);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Error desconocido");
-      setClients(DEMO_CLIENTS);
+      setErrorCarga(false);
+    } catch {
+      setErrorCarga(true);
     } finally {
       setLoading(false);
     }
@@ -142,5 +145,5 @@ export function useClients(): UseClientsReturn {
     }
   }, [user, isDemo, fetchClients]);
 
-  return { clients, loading, error, addClient, updateClient, deleteClient, refresh: fetchClients };
+  return { clients, loading, error, errorCarga, addClient, updateClient, deleteClient, refresh: fetchClients };
 }

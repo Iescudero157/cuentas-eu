@@ -15,6 +15,8 @@ interface UseTransactionsReturn {
   transactions: Transaction[];
   loading: boolean;
   error: string | null;
+  /** No se han podido cargar: la lista es la última buena (o está vacía), nunca la de la demostración. */
+  errorCarga: boolean;
   addTransaction: (tx: Omit<Transaction, "id">) => Promise<boolean>;
   deleteTransaction: (id: string) => Promise<boolean>;
   refresh: () => Promise<void>;
@@ -25,6 +27,7 @@ export function useTransactions(options?: UseTransactionsOptions): UseTransactio
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [errorCarga, setErrorCarga] = useState(false);
 
   const fetchTransactions = useCallback(async () => {
     if (isDemo || !user) {
@@ -69,10 +72,9 @@ export function useTransactions(options?: UseTransactionsOptions): UseTransactio
       }));
 
       setTransactions(mapped);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Error desconocido");
-      // Fallback to demo data on error
-      setTransactions(demoTransactions);
+      setErrorCarga(false);
+    } catch {
+      setErrorCarga(true);
     } finally {
       setLoading(false);
     }
@@ -139,5 +141,5 @@ export function useTransactions(options?: UseTransactionsOptions): UseTransactio
     }
   }, [user, isDemo, fetchTransactions]);
 
-  return { transactions, loading, error, addTransaction, deleteTransaction, refresh: fetchTransactions };
+  return { transactions, loading, error, errorCarga, addTransaction, deleteTransaction, refresh: fetchTransactions };
 }

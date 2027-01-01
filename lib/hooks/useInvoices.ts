@@ -10,6 +10,8 @@ interface UseInvoicesReturn {
   invoices: Invoice[];
   loading: boolean;
   error: string | null;
+  /** No se han podido cargar: la lista es la última buena (o está vacía), nunca la de la demostración. */
+  errorCarga: boolean;
   addInvoice: (inv: Invoice) => Promise<boolean>;
   updateInvoiceStatus: (id: string, status: Invoice["status"], paymentDate?: string) => Promise<boolean>;
   sendInvoiceEmail: (id: string) => Promise<{ ok: boolean; sentTo?: string; error?: string }>;
@@ -57,6 +59,7 @@ export function useInvoices(): UseInvoicesReturn {
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [errorCarga, setErrorCarga] = useState(false);
 
   const fetchInvoices = useCallback(async () => {
     if (isDemo || !user) {
@@ -117,9 +120,9 @@ export function useInvoices(): UseInvoicesReturn {
       }));
 
       setInvoices(mapped);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Error desconocido");
-      setInvoices(demoInvoices);
+      setErrorCarga(false);
+    } catch {
+      setErrorCarga(true);
     } finally {
       setLoading(false);
     }
@@ -347,7 +350,7 @@ export function useInvoices(): UseInvoicesReturn {
   }, [user, isDemo, fetchInvoices]);
 
   return {
-    invoices, loading, error, addInvoice, updateInvoiceStatus, sendInvoiceEmail,
+    invoices, loading, error, errorCarga, addInvoice, updateInvoiceStatus, sendInvoiceEmail,
     rectificarInvoice, anularInvoice, canjearInvoice, refresh: fetchInvoices,
   };
 }

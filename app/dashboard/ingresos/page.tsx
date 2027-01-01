@@ -6,6 +6,7 @@ import { TrendingUp, Plus, Search, X, Download, Upload } from "lucide-react";
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { useTransactions } from "@/lib/hooks/useTransactions";
+import AvisoCarga from "@/components/AvisoCarga";
 import TransactionModal from "@/components/TransactionModal";
 
 const SOURCE_COLORS: Record<string, string> = {
@@ -18,7 +19,7 @@ const SOURCE_LABELS: Record<string, string> = {
 };
 
 export default function IngresosPage() {
-  const { transactions, addTransaction } = useTransactions({ type: "ingreso" });
+  const { transactions, errorCarga, addTransaction, refresh } = useTransactions({ type: "ingreso" });
   const [search, setSearch] = useState("");
   const [showModal, setShowModal] = useState(false);
 
@@ -54,6 +55,7 @@ export default function IngresosPage() {
 
   return (
     <div className="space-y-6">
+      <AvisoCarga falla={errorCarga} que="tus ingresos" reintentar={refresh} />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-brand-text">Ingresos</h1>
@@ -163,7 +165,7 @@ export default function IngresosPage() {
               {filtered.length === 0 && (
                 <tr>
                   <td colSpan={6} className="px-6 py-8 text-center text-brand-muted">
-                    {search ? "No se encontraron ingresos" : "Aún no tienes ingresos registrados"}
+                    {errorCarga ? "No se han podido cargar" : search ? "No se encontraron ingresos" : "Aún no tienes ingresos registrados"}
                   </td>
                 </tr>
               )}

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Users, Plus, Pencil, Trash2, Search, X, Loader2, Building2 } from "lucide-react";
 import { nifAntiguoSinCorregir, type ErrorCliente } from "@/lib/clientes";
+import AvisoCarga from "@/components/AvisoCarga";
 import { useClients, type Client } from "@/lib/hooks/useClients";
 
 interface ClientFormData {
@@ -17,7 +18,7 @@ interface ClientFormData {
 const emptyForm: ClientFormData = { name: "", nif: "", email: "", address: "", phone: "", notes: "" };
 
 export default function ClientesPage() {
-  const { clients, loading, addClient, updateClient, deleteClient } = useClients();
+  const { clients, loading, errorCarga, addClient, updateClient, deleteClient, refresh } = useClients();
   const [search, setSearch] = useState("");
   const [showModal, setShowModal] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -77,6 +78,7 @@ export default function ClientesPage() {
 
   return (
     <div className="space-y-6">
+      <AvisoCarga falla={errorCarga} que="tus clientes" reintentar={refresh} />
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-brand-text">Clientes</h1>
@@ -134,9 +136,9 @@ export default function ClientesPage() {
           <div className="p-12 text-center">
             <Building2 className="w-10 h-10 text-brand-muted mx-auto mb-3" />
             <p className="text-brand-muted text-sm">
-              {search ? "No se encontraron clientes" : "Aún no tienes clientes"}
+              {errorCarga ? "No se han podido cargar" : search ? "No se encontraron clientes" : "Aún no tienes clientes"}
             </p>
-            {!search && (
+            {!search && !errorCarga && (
               <button onClick={openNew} className="mt-3 text-sm text-brand-blue font-medium hover:underline">
                 Crear tu primer cliente
               </button>

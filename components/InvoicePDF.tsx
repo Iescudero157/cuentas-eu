@@ -333,7 +333,7 @@ function ServerPDFButton({ invoice, compact }: { invoice: Invoice; compact: bool
 export default function InvoicePDFButton({
   invoice,
   issuerName = "Autónomo Demo",
-  issuerNif = "12345678A",
+  issuerNif = "00000000T",
   issuerAddress = "Madrid, España",
   compact = false,
 }: InvoicePDFButtonProps) {

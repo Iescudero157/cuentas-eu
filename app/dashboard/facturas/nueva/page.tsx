@@ -8,6 +8,7 @@ import dynamic from "next/dynamic";
 import { formatCurrency } from "@/lib/utils";
 import { loadData, saveData } from "@/lib/storage";
 import { useAuth } from "@/lib/hooks/useAuth";
+import AvisoCarga from "@/components/AvisoCarga";
 import { useClients } from "@/lib/hooks/useClients";
 import PlanLimitBanner from "@/components/PlanLimitBanner";
 import type { Invoice, InvoiceItem, PaymentMethod } from "@/lib/types";
@@ -103,7 +104,7 @@ function buildInvoice(
 export default function NuevaFacturaPage() {
   const router = useRouter();
   const { user, isDemo } = useAuth();
-  const { clients } = useClients();
+  const { clients, errorCarga, refresh } = useClients();
 
   // Client selector
   const [clientSearch, setClientSearch] = useState("");
@@ -173,7 +174,7 @@ export default function NuevaFacturaPage() {
         })
         .catch(() => {});
     } else {
-      setIssuerProfile({ name: "Carlos Martínez López", nif: "47234567B", address: "Calle Mayor 10, 28001 Madrid" });
+      setIssuerProfile({ name: "Carlos Martínez López", nif: "00000000T", address: "Calle Mayor 10, 28001 Madrid" });
     }
   }, [user, isDemo]);
 
@@ -259,9 +260,9 @@ export default function NuevaFacturaPage() {
   const totalConIva = Math.round((subtotal + iva) * 100) / 100;
 
   const existingInvoices = loadData<Invoice[]>("kuentas_facturas", []);
-  const nextSeq = existingInvoices.length + 1 + (isDemo ? FACTURAS_DEMO_DEL_ANO : 5);
-  // Fecha de expedición en hora de España. El número es una vista previa: el definitivo lo asigna el
-  // servidor al guardar (serie FACT-<año>, correlativa por cuenta; lib/invoices/numeracion.ts).
+  const nextSeq = existingInvoices.length + 1 + FACTURAS_DEMO_DEL_ANO;
+  // Fecha de expedición en hora de España. Este número es solo el de la demo: el de una cuenta lo asigna el servidor
+  // al guardar (serie FACT-<año>, correlativa; lib/invoices/numeracion.ts) y hasta entonces no se enseña ninguno.
   const today = fechaHoyEspana();
   const nextNumber = `FACT-${today.slice(0, 4)}-${String(nextSeq).padStart(3, "0")}`;
   const dueDate = new Date();
@@ -414,7 +415,9 @@ export default function NuevaFacturaPage() {
         </Link>
         <div>
           <h1 className="text-2xl font-bold text-brand-text">Nueva factura</h1>
-          <p className="text-brand-muted text-sm mt-1">Número: {nextNumber} (provisional: el definitivo se asigna al guardar)</p>
+          <p className="text-brand-muted text-sm mt-1">
+            {isDemo ? `Número: ${nextNumber} (provisional: el definitivo se asigna al guardar)` : "El número se asigna al guardarla, correlativo con tus facturas"}
+          </p>
         </div>
       </div>
 
@@ -472,6 +475,8 @@ export default function NuevaFacturaPage() {
           </div>
         </div>
       )}
+
+      <AvisoCarga falla={errorCarga} que="tus clientes" reintentar={refresh} />
 
       {saveError && (
         <div className="bg-brand-danger/10 border border-brand-danger/30 text-brand-danger rounded-xl px-4 py-3 text-sm flex items-start gap-2">
@@ -531,7 +536,7 @@ export default function NuevaFacturaPage() {
               )}
               {showClientDropdown && clientSearch && filteredClients.length === 0 && (
                 <div className="absolute z-50 mt-1 w-full bg-white border border-brand-border rounded-xl shadow-lg p-3">
-                  <p className="text-sm text-brand-muted text-center">No hay clientes. <Link href="/dashboard/clientes" className="text-brand-blue hover:underline">Crear uno</Link></p>
+                  <p className="text-sm text-brand-muted text-center">{errorCarga ? "No se han podido cargar." : "No hay clientes."} <Link href="/dashboard/clientes" className="text-brand-blue hover:underline">Crear uno</Link></p>
                 </div>
               )}
             </div>
@@ -851,7 +856,11 @@ export default function NuevaFacturaPage() {
                 <p className="text-xs font-semibold uppercase tracking-wide text-brand-muted">
                   {nifSituacion === "vacio" ? "Factura simplificada" : "Factura"}
                 </p>
-                <p className="text-lg font-bold text-brand-blue">{nextNumber}</p>
+                {isDemo ? (
+                  <p className="text-lg font-bold text-brand-blue">{nextNumber}</p>
+                ) : (
+                  <p className="text-sm font-semibold text-brand-blue">Número: al guardarla</p>
+                )}
                 <p className="text-xs text-brand-muted">Fecha: {today}</p>
                 <p className="text-xs text-brand-muted">Vence: {dueDateStr}</p>
               </div>

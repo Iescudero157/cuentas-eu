@@ -209,8 +209,8 @@ function openPrintWindow(html: string) {
 }
 
 export default function ImpuestosPage() {
-  const { transactions, loading: cargandoMovimientos, error } = useTransactions();
-  const { periodos, trimestres, tramos, loading: cargandoFacturas, aviso, sin130 } = useTaxYear(transactions, error);
+  const { transactions, loading: cargandoMovimientos, errorCarga } = useTransactions();
+  const { periodos, trimestres, tramos, loading: cargandoFacturas, aviso, sin130 } = useTaxYear(transactions, errorCarga);
   // Mientras se puede presentar el trimestre anterior, la pantalla se abre en él; si no, en el trimestre en curso
   const [elegida, setElegida] = useState<VistaFiscal | null>(null);
   const vista = elegida ?? (periodos.enPlazo ? "anterior" : "enCurso");
