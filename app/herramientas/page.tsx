@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Calculator, TrendingUp, ArrowRight } from "lucide-react";
+import { Calculator, ArrowRight } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "Herramientas Gratuitas para Autónomos: Calculadoras de IVA e IRPF",
+  title: "Herramientas gratuitas para autónomos: calculadora de IVA",
   description:
-    "Calculadoras gratuitas para autónomos españoles: IVA de facturas, IRPF trimestral y más. Sin registro, sin instalación.",
+    "Calculadora de IVA gratuita para autónomos: base imponible, cuota de IVA y retención de IRPF de una factura. Sin registro, sin instalación.",
   alternates: { canonical: "https://app.kuentas.eu/herramientas" },
 };
 
@@ -15,16 +15,6 @@ const tools = [
     icon: Calculator,
     title: "Calculadora de IVA",
     desc: "Calcula base imponible, cuota de IVA y retención IRPF. Útil para preparar facturas o estimar el Modelo 303.",
-    badge: "Más usada",
-    badgeColor: "bg-[#2A5AAE]/10 text-[#2A5AAE]",
-  },
-  {
-    href: "/herramientas/calculadora-irpf",
-    icon: TrendingUp,
-    title: "Estimador de IRPF trimestral",
-    desc: "Estima el pago fraccionado del IRPF (Modelo 130) a partir de tus ingresos y gastos del trimestre.",
-    badge: "Próximamente",
-    badgeColor: "bg-gray-100 text-gray-500",
   },
 ];
 
@@ -36,11 +26,11 @@ export default function HerramientasIndexPage() {
           Herramientas gratuitas para autónomos
         </h1>
         <p className="text-lg text-gray-500 max-w-xl mx-auto">
-          Calculadoras online para autónomos españoles. Sin registro, sin trucos.
+          Calculadora online para autónomos españoles. Sin registro, sin trucos.
         </p>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 gap-6 max-w-md mx-auto">
         {tools.map((t) => (
           <Link
             key={t.href}
@@ -51,9 +41,6 @@ export default function HerramientasIndexPage() {
               <div className="w-12 h-12 bg-[#2A5AAE]/10 rounded-xl flex items-center justify-center">
                 <t.icon className="w-6 h-6 text-[#2A5AAE]" />
               </div>
-              <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${t.badgeColor}`}>
-                {t.badge}
-              </span>
             </div>
             <h2 className="text-lg font-bold text-gray-900 group-hover:text-[#2A5AAE] transition mb-2">
               {t.title}

@@ -4,11 +4,11 @@ import Image from "next/image";
 
 export const metadata: Metadata = {
   title: {
-    default: "Herramientas Gratuitas para Autónomos — Calculadoras IVA e IRPF",
+    default: "Herramientas gratuitas para autónomos: calculadora de IVA",
     template: "%s | Herramientas KUENTAS.EU",
   },
   description:
-    "Calculadoras gratuitas de IVA e IRPF para autónomos españoles. Calcula el IVA de tus facturas, estima tu IRPF trimestral y más — sin registro.",
+    "Calculadora de IVA gratuita para autónomos españoles: calcula la base imponible, el IVA y la retención de IRPF de tus facturas, sin registro.",
   alternates: { canonical: "https://app.kuentas.eu/herramientas" },
 };
 
