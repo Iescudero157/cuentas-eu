@@ -117,6 +117,7 @@ export default function DashboardPage() {
   return (
     <div className="space-y-6">
       <AvisoCarga falla={errorCarga} que="tus movimientos" reintentar={refresh} />
+      <AvisoCarga falla={impuestos.falloFacturas} que="tus facturas" reintentar={impuestos.reintentarFacturas} />
       <div>
         <h1 className="text-2xl font-bold text-brand-text">Dashboard</h1>
         <p className="text-brand-muted text-sm mt-1">Resumen de tus finanzas en tiempo real</p>

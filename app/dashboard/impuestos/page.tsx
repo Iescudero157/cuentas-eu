@@ -3,6 +3,7 @@
 import { useMemo, useCallback, useState } from "react";
 import { Calculator, CalendarDays, AlertTriangle, Loader2, Download, FileDown, ExternalLink } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
+import AvisoCarga from "@/components/AvisoCarga";
 import { useTransactions } from "@/lib/hooks/useTransactions";
 import { useAuth } from "@/lib/hooks/useAuth";
 import { useTaxYear } from "@/lib/hooks/useTaxYear";
@@ -209,8 +210,10 @@ function openPrintWindow(html: string) {
 }
 
 export default function ImpuestosPage() {
-  const { transactions, loading: cargandoMovimientos, errorCarga } = useTransactions();
-  const { periodos, trimestres, tramos, loading: cargandoFacturas, aviso, sin130 } = useTaxYear(transactions, errorCarga);
+  const { transactions, loading: cargandoMovimientos, errorCarga, refresh } = useTransactions();
+  const { periodos, trimestres, tramos, loading: cargandoFacturas, aviso, sin130, falloFacturas, reintentarFacturas } = useTaxYear(transactions, errorCarga);
+  // Con una carga fallida faltan datos: no se imprime un resumen que parecería bueno
+  const faltanDatos = errorCarga || falloFacturas;
   // Mientras se puede presentar el trimestre anterior, la pantalla se abre en él; si no, en el trimestre en curso
   const [elegida, setElegida] = useState<VistaFiscal | null>(null);
   const vista = elegida ?? (periodos.enPlazo ? "anterior" : "enCurso");
@@ -262,6 +265,8 @@ export default function ImpuestosPage() {
 
   return (
     <div className="space-y-6">
+      <AvisoCarga falla={errorCarga} que="tus movimientos" reintentar={refresh} />
+      <AvisoCarga falla={falloFacturas} que="tus facturas" reintentar={reintentarFacturas} />
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
           <h1 className="text-2xl font-bold text-brand-text">Impuestos</h1>
@@ -270,7 +275,8 @@ export default function ImpuestosPage() {
         <div className="flex gap-2 flex-wrap">
           <button
             onClick={handleDownload303}
-            className="flex flex-col items-start gap-0.5 border border-brand-border text-brand-text px-4 py-2 rounded-lg hover:bg-brand-gray text-sm font-medium transition"
+            disabled={faltanDatos}
+            className="flex flex-col items-start gap-0.5 border border-brand-border text-brand-text px-4 py-2 rounded-lg hover:bg-brand-gray text-sm font-medium transition disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <span className="flex items-center gap-2"><FileDown className="w-4 h-4" /> Previsión 303</span>
             <span className="text-[10px] text-brand-muted font-normal pl-6">Datos orientativos · IVA del {nombrePeriodo(periodos[vista])}</span>
@@ -279,14 +285,16 @@ export default function ImpuestosPage() {
             <>
               <button
                 onClick={handleDownload130}
-                className="flex flex-col items-start gap-0.5 border border-brand-border text-brand-text px-4 py-2 rounded-lg hover:bg-brand-gray text-sm font-medium transition"
+                disabled={faltanDatos}
+                className="flex flex-col items-start gap-0.5 border border-brand-border text-brand-text px-4 py-2 rounded-lg hover:bg-brand-gray text-sm font-medium transition disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <span className="flex items-center gap-2"><FileDown className="w-4 h-4" /> Previsión 130</span>
                 <span className="text-[10px] text-brand-muted font-normal pl-6">Datos orientativos · IRPF del {nombrePeriodo(periodos[vista])}</span>
               </button>
               <button
                 onClick={handleDownload100}
-                className="flex flex-col items-start gap-0.5 border border-brand-border text-brand-text px-4 py-2 rounded-lg hover:bg-brand-gray text-sm font-medium transition"
+                disabled={faltanDatos}
+                className="flex flex-col items-start gap-0.5 border border-brand-border text-brand-text px-4 py-2 rounded-lg hover:bg-brand-gray text-sm font-medium transition disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <span className="flex items-center gap-2"><FileDown className="w-4 h-4" /> Previsión 100</span>
                 <span className="text-[10px] text-brand-muted font-normal pl-6">Datos orientativos · Renta de {year}</span>
@@ -385,8 +393,9 @@ export default function ImpuestosPage() {
             </div>
             <button
               onClick={handleDownload303}
+              disabled={faltanDatos}
               title="Descargar / imprimir Modelo 303"
-              className="p-2 rounded-lg text-brand-muted hover:bg-brand-gray hover:text-brand-blue transition"
+              className="p-2 rounded-lg text-brand-muted hover:bg-brand-gray hover:text-brand-blue transition disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Download className="w-4 h-4" />
             </button>
@@ -435,8 +444,9 @@ export default function ImpuestosPage() {
             </div>
             <button
               onClick={handleDownload130}
+              disabled={faltanDatos}
               title="Descargar / imprimir Modelo 130"
-              className="p-2 rounded-lg text-brand-muted hover:bg-brand-gray hover:text-brand-success transition"
+              className="p-2 rounded-lg text-brand-muted hover:bg-brand-gray hover:text-brand-success transition disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Download className="w-4 h-4" />
             </button>
@@ -526,7 +536,8 @@ export default function ImpuestosPage() {
           {!sin130 && (
             <button
               onClick={handleDownload100}
-              className="flex items-center gap-2 text-sm text-brand-muted hover:text-brand-text transition"
+              disabled={faltanDatos}
+              className="flex items-center gap-2 text-sm text-brand-muted hover:text-brand-text transition disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <FileDown className="w-4 h-4" /> Previsión 100 (datos orientativos)
             </button>

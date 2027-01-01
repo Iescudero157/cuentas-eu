@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Trash2, Eye, ArrowLeft, User, ChevronDown, Send, CheckCircle, Loader2, AlertCircle } from "lucide-react";
 import Link from "next/link";
@@ -157,26 +157,31 @@ export default function NuevaFacturaPage() {
     return () => document.removeEventListener("mousedown", handleClick);
   }, []);
 
-  // Load issuer profile
+  // Load issuer profile. Si no llega, se dice: sin él la retención de IRPF se queda en el 15 %, sea cual sea la suya.
+  const [falloPerfil, setFalloPerfil] = useState(false);
+  const cargarPerfil = useCallback(() => {
+    fetch("/api/profile")
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error("perfil"))))
+      .then((d) => {
+        setFalloPerfil(false);
+        if (d.profile) {
+          setIssuerProfile({
+            name: d.profile.name || "",
+            nif: d.profile.nif || "",
+            address: d.profile.address || "",
+          });
+          if (!irpfElegido.current) setIrpfRate(retencionPorDefecto(d.profile));
+        }
+      })
+      .catch(() => setFalloPerfil(true));
+  }, []);
   useEffect(() => {
     if (!isDemo && user) {
-      fetch("/api/profile")
-        .then((r) => r.json())
-        .then((d) => {
-          if (d.profile) {
-            setIssuerProfile({
-              name: d.profile.name || "",
-              nif: d.profile.nif || "",
-              address: d.profile.address || "",
-            });
-            if (!irpfElegido.current) setIrpfRate(retencionPorDefecto(d.profile));
-          }
-        })
-        .catch(() => {});
+      cargarPerfil();
     } else {
       setIssuerProfile({ name: "Carlos Martínez López", nif: "00000000T", address: "Calle Mayor 10, 28001 Madrid" });
     }
-  }, [user, isDemo]);
+  }, [user, isDemo, cargarPerfil]);
 
   // Borrador preparado por un asistente de IA (conector MCP / API v1, 27-nov-2026): ?borrador=<id> lo carga en
   // el formulario. No es una factura hasta que el usuario la guarda aquí (con VERI*FACTU activo, eso la emite).
@@ -477,6 +482,7 @@ export default function NuevaFacturaPage() {
       )}
 
       <AvisoCarga falla={errorCarga} que="tus clientes" reintentar={refresh} />
+      <AvisoCarga falla={falloPerfil} que="tu perfil (tus datos y tu retención de IRPF)" reintentar={cargarPerfil} />
 
       {saveError && (
         <div className="bg-brand-danger/10 border border-brand-danger/30 text-brand-danger rounded-xl px-4 py-3 text-sm flex items-start gap-2">

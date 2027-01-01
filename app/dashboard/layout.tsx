@@ -42,7 +42,7 @@ const navItems = [
 function DashboardContent({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const { user, profile, isDemo, loading, signOut } = useAuth();
+  const { user, profile, isDemo, sesionCerrada, loading, signOut } = useAuth();
 
   const displayName = profile?.name || user?.user_metadata?.name || user?.email?.split("@")[0] || "Demo";
   const displayPlan = profile?.plan || "gratis";
@@ -69,8 +69,9 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
     );
   }
 
-  // Sin sesión y sin haber abierto la demo: se ha cerrado o no se ha podido leer. No se enseñan datos de ejemplo como suyos.
-  if (isDemo && !esDemoAbierta(document.cookie, window.location.search)) {
+  // Sin sesión y sin haber abierto la demo, o con una sesión que se ha cerrado en esta pestaña (aunque la dirección
+  // lleve ?demo=1): se ha cerrado o no se ha podido leer. No se enseñan datos de ejemplo como suyos.
+  if (isDemo && (sesionCerrada || !esDemoAbierta(document.cookie, window.location.search))) {
     return (
       <main className="flex h-screen items-center justify-center bg-brand-gray px-4">
         <div className="max-w-sm text-center bg-white border border-brand-border rounded-2xl shadow-sm p-8">

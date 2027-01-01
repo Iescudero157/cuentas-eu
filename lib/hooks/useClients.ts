@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { prepararAltaCliente, prepararCambiosCliente, type ErrorCliente } from "@/lib/clientes";
 import { useAuth } from "./useAuth";
 
@@ -54,9 +54,12 @@ export function useClients(): UseClientsReturn {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [errorCarga, setErrorCarga] = useState(false);
+  // De qué cuenta es la lista que hay en pantalla (null: la de la demo, o ninguna todavía)
+  const listaDe = useRef<string | null>(null);
 
   const fetchClients = useCallback(async () => {
     if (isDemo || !user) {
+      listaDe.current = null;
       setClients(DEMO_CLIENTS);
       setLoading(false);
       return;
@@ -72,8 +75,11 @@ export function useClients(): UseClientsReturn {
       }
 
       setClients(data.clients || []);
+      listaDe.current = user.id;
       setErrorCarga(false);
     } catch {
+      // Se queda la última lista buena de esta cuenta; la de la demo (o la de otra cuenta) no se deja a la vista.
+      if (listaDe.current !== user.id) setClients([]);
       setErrorCarga(true);
     } finally {
       setLoading(false);

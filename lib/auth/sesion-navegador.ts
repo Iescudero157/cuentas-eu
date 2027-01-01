@@ -29,9 +29,25 @@ export function esDemoAbierta(cookies: string, busqueda: string): boolean {
   return /(?:^|;\s*)kuentas_demo=1(?:;|$)/.test(cookies) || new URLSearchParams(busqueda).get("demo") === "1";
 }
 
-/** A dónde se va tras entrar: solo a una página de la aplicación, nunca a otra web que venga en el enlace. */
+/** Una web que no existe (RFC 6761): solo sirve para leer el destino como lo leerá el navegador. */
+const WEB_DE_REFERENCIA = "https://kuentas.invalid";
+
+/**
+ * A dónde se va tras entrar: solo a una página de la aplicación, nunca a otra web que venga en el enlace.
+ * El navegador quita los tabuladores y los saltos de línea de una dirección y lee «\» como «/»: para él,
+ * «/<tabulador>/otra.web» es «//otra.web», otra web. Por eso el destino se lee igual que lo leerá router.push y se
+ * devuelve ya leído: lo que se comprueba es lo que se usa.
+ */
 export function destinoTrasEntrar(redirect: string | null): string {
-  return redirect && /^\/(?![/\\])/.test(redirect) ? redirect : "/dashboard";
+  if (!redirect || !redirect.startsWith("/")) return "/dashboard";
+  let destino: URL;
+  try {
+    destino = new URL(redirect, WEB_DE_REFERENCIA);
+  } catch {
+    return "/dashboard";
+  }
+  if (destino.origin !== WEB_DE_REFERENCIA || destino.pathname.startsWith("//")) return "/dashboard";
+  return destino.pathname + destino.search + destino.hash;
 }
 
 /**

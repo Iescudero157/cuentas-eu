@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useAuth } from "./useAuth";
 import { demoInvoices } from "@/lib/demo-data";
 import { loadData, saveData } from "@/lib/storage";
@@ -60,9 +60,12 @@ export function useInvoices(): UseInvoicesReturn {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [errorCarga, setErrorCarga] = useState(false);
+  // De qué cuenta es la lista que hay en pantalla (null: la de la demo, o ninguna todavía)
+  const listaDe = useRef<string | null>(null);
 
   const fetchInvoices = useCallback(async () => {
     if (isDemo || !user) {
+      listaDe.current = null;
       // Demo mode: use demo data + localStorage
       const stored = loadData<Invoice[]>("kuentas_facturas", []);
       const all = stored.length > 0 ? [...stored, ...demoInvoices] : [...demoInvoices];
@@ -120,8 +123,11 @@ export function useInvoices(): UseInvoicesReturn {
       }));
 
       setInvoices(mapped);
+      listaDe.current = user.id;
       setErrorCarga(false);
     } catch {
+      // Se queda la última lista buena de esta cuenta; la de la demo (o la de otra cuenta) no se deja a la vista.
+      if (listaDe.current !== user.id) setInvoices([]);
       setErrorCarga(true);
     } finally {
       setLoading(false);

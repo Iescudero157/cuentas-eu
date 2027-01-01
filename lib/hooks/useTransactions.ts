@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useAuth } from "./useAuth";
 import { demoTransactions } from "@/lib/demo-data";
 import type { Transaction } from "@/lib/types";
@@ -28,9 +28,12 @@ export function useTransactions(options?: UseTransactionsOptions): UseTransactio
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [errorCarga, setErrorCarga] = useState(false);
+  // De qué cuenta es la lista que hay en pantalla (null: la de la demo, o ninguna todavía)
+  const listaDe = useRef<string | null>(null);
 
   const fetchTransactions = useCallback(async () => {
     if (isDemo || !user) {
+      listaDe.current = null;
       // Demo mode: use demo data
       let filtered = [...demoTransactions];
       if (options?.type) {
@@ -72,8 +75,11 @@ export function useTransactions(options?: UseTransactionsOptions): UseTransactio
       }));
 
       setTransactions(mapped);
+      listaDe.current = user.id;
       setErrorCarga(false);
     } catch {
+      // Se queda la última lista buena de esta cuenta; la de la demo (o la de otra cuenta) no se deja a la vista.
+      if (listaDe.current !== user.id) setTransactions([]);
       setErrorCarga(true);
     } finally {
       setLoading(false);

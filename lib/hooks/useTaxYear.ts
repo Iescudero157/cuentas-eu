@@ -15,7 +15,7 @@ const LIMITE_FILAS = 1000;
  * la misma para el inicio y para la pantalla Impuestos. Cada una trae los cuatro trimestres de su año.
  */
 export function useTaxYear(transactions: Transaction[], falloMovimientos: boolean) {
-  const { invoices, loading, errorCarga: falloFacturas } = useInvoices();
+  const { invoices, loading, errorCarga: falloFacturas, refresh: reintentarFacturas } = useInvoices();
   const periodos = periodosFiscales();
   const yearEnCurso = periodos.enCurso.year;
   const yearAnterior = periodos.anterior.year;
@@ -38,10 +38,14 @@ export function useTaxYear(transactions: Transaction[], falloMovimientos: boolea
   // Si falla la carga faltan datos: la previsión no se presenta como buena.
   const aviso =
     falloFacturas || falloMovimientos
-      ? "No se han podido cargar todos tus datos: esta previsión no es válida. Recarga la página."
+      ? "No se han podido cargar todos tus datos: esta previsión no es válida."
       : invoices.length >= LIMITE_FILAS || transactions.length >= LIMITE_FILAS
         ? `La previsión solo incluye tus 1.000 ${invoices.length >= LIMITE_FILAS ? "facturas" : "movimientos"} más recientes: puede estar incompleta.`
         : null;
 
-  return { periodos, trimestres, tramos: { enCurso: tramoEnCurso, anterior: tramoAnterior }, loading, aviso, sin130 };
+  return {
+    periodos, trimestres, tramos: { enCurso: tramoEnCurso, anterior: tramoAnterior }, loading, aviso, sin130,
+    // Para que la pantalla lo diga con su «Reintentar» y no deje imprimir una previsión con datos que faltan
+    falloFacturas, reintentarFacturas,
+  };
 }

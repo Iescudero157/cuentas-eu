@@ -60,7 +60,8 @@ export default function HerramientasIndexPage() {
           IRPF en tiempo real y te enseña en pantalla los próximos plazos fiscales.
         </p>
         <Link
-          href="/dashboard"
+          href="/dashboard?demo=1"
+          prefetch={false}
           className="inline-flex items-center gap-2 bg-white text-[#2A5AAE] font-bold px-5 py-2.5 rounded-xl hover:bg-white/90 transition text-sm"
         >
           Probar demo gratis <ArrowRight className="w-4 h-4" />

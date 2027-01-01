@@ -41,7 +41,7 @@ function savePaidIds(ids: Set<string>) {
 }
 
 export default function GastosPage() {
-  const { transactions, errorCarga, addTransaction, refresh } = useTransactions({ type: "gasto" });
+  const { transactions, loading, errorCarga, addTransaction, refresh } = useTransactions({ type: "gasto" });
   const [search, setSearch] = useState("");
   const [showModal, setShowModal] = useState(false);
   const [categoryFilter, setCategoryFilter] = useState<string>("");
@@ -296,7 +296,7 @@ export default function GastosPage() {
                 {filtered.length === 0 && (
                   <tr>
                     <td colSpan={5} className="px-6 py-8 text-center text-brand-muted">
-                      {errorCarga ? "No se han podido cargar" : search || categoryFilter ? "No se encontraron gastos" : "Aún no tienes gastos registrados"}
+                      {loading ? "Cargando…" : errorCarga ? "No se han podido cargar" : search || categoryFilter ? "No se encontraron gastos" : "Aún no tienes gastos registrados"}
                     </td>
                   </tr>
                 )}

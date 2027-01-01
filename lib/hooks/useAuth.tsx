@@ -44,6 +44,8 @@ interface AuthContextType {
   session: Session | null;
   profile: UserProfile | null;
   isDemo: boolean;
+  /** En esta pestaña hubo una sesión y ya no la hay: quien la tenía no es un visitante de la demo. */
+  sesionCerrada: boolean;
   loading: boolean;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
@@ -54,6 +56,7 @@ const AuthContext = createContext<AuthContextType>({
   session: null,
   profile: null,
   isDemo: true,
+  sesionCerrada: false,
   loading: true,
   signOut: async () => {},
   refreshProfile: async () => {},
@@ -64,6 +67,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
+  const [huboSesion, setHuboSesion] = useState(false);
+  const [saliendo, setSaliendo] = useState(false);
 
   // Use a ref so the client is stable across renders — avoids infinite effect loops
   const supabaseRef = useRef(createClient());
@@ -106,6 +111,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (currentSession?.user) {
           setUser(currentSession.user);
           setSession(currentSession);
+          setHuboSesion(true);
           await fetchProfile(currentSession.user.id);
         }
       } catch {
@@ -125,21 +131,34 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       (newSession) => {
         setSession(newSession);
         setUser(newSession?.user ?? null);
-        if (!newSession?.user) setProfile(null);
-        else document.cookie = "kuentas_demo=; path=/; max-age=0"; // con cuenta ya no es un visitante de la demo
+        if (!newSession?.user) {
+          setProfile(null);
+          return;
+        }
+        setHuboSesion(true);
+        document.cookie = "kuentas_demo=; path=/; max-age=0"; // con cuenta ya no es un visitante de la demo
       },
       fetchProfile
     );
 
+    // Si tras salir se vuelve con «Atrás» y el navegador recupera esta página tal como quedó, no se queda en «Cargando...».
+    const alRecuperar = (e: PageTransitionEvent) => {
+      if (e.persisted) setSaliendo(false);
+    };
+    window.addEventListener("pageshow", alRecuperar);
+
     return () => {
       clearTimeout(safetyTimer);
       dejarDeEscuchar();
+      window.removeEventListener("pageshow", alRecuperar);
     };
   // supabase is stable (useRef) — only fetchProfile matters for re-runs
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fetchProfile]);
 
   const signOut = useCallback(async () => {
+    // Mientras se cierra y se sale a la portada se enseña «Cargando...»: ni el panel ni el aviso de sesión cerrada.
+    setSaliendo(true);
     // signOut con plazo: si Supabase no contesta, cerrarSesion quita a mano la sesión de este navegador.
     await cerrarSesion(supabase);
     // Clear demo cookie
@@ -147,11 +166,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     window.location.href = "/";
   }, [supabase]);
 
-  const isDemo = !user && !loading;
+  const cargando = loading || saliendo;
+  const isDemo = !user && !cargando;
 
   return (
     <AuthContext.Provider
-      value={{ user, session, profile, isDemo, loading, signOut, refreshProfile }}
+      value={{ user, session, profile, isDemo, sesionCerrada: huboSesion && !user, loading: cargando, signOut, refreshProfile }}
     >
       {children}
     </AuthContext.Provider>
