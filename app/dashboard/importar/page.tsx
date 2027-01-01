@@ -307,7 +307,7 @@ function ImportarContent() {
     ? desgloseOcr.base === 0 ? "Escribe el total para poder guardar." : null
     : !editableOcr.total && !editableOcr.subtotal
       ? "Escribe el total y elige el tipo de IVA para poder guardar."
-      : "El documento no dice el tipo de IVA: elígelo para poder guardar. Si no lleva IVA español (IGIC, exento o de otro país), 0%.";
+      : "Falta el tipo de IVA: elígelo para poder guardar. Si el documento no lleva IVA español (lleva IGIC, IPSI o IVA de otro país, o está exento), elige 0%.";
 
   // ─── CSV derived ──────────────────────────────────────────────────────────
 
