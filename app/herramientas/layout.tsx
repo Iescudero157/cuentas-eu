@@ -27,7 +27,7 @@ export default function HerramientasLayout({ children }: { children: React.React
             <Link href="/herramientas" className="text-sm text-gray-500 hover:text-[#2A5AAE] transition hidden sm:block">
               Calculadoras
             </Link>
-            <Link href="/blog" className="text-sm text-gray-500 hover:text-[#2A5AAE] transition hidden sm:block">
+            <Link href="https://kuentas.eu/blog/" className="text-sm text-gray-500 hover:text-[#2A5AAE] transition hidden sm:block">
               Blog
             </Link>
             <Link
@@ -47,7 +47,7 @@ export default function HerramientasLayout({ children }: { children: React.React
           © {new Date().getFullYear()} KUENTAS.EU ·{" "}
           <Link href="/privacidad" className="hover:text-white transition">Privacidad</Link>
           {" · "}
-          <Link href="/blog" className="hover:text-white transition">Blog</Link>
+          <Link href="https://kuentas.eu/blog/" className="hover:text-white transition">Blog</Link>
           {" · "}
           <a href="mailto:info@milbrotes.com" className="hover:text-white transition">info@milbrotes.com</a>
         </p>

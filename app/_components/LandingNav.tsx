@@ -10,7 +10,7 @@ const navLinks = [
   { label: "Funcionalidades", href: "#features" },
   { label: "App Android", href: "#app", badge: "NEW" },
   { label: "Precios", href: "#pricing" },
-  { label: "Blog", href: "/blog" },
+  { label: "Blog", href: "https://kuentas.eu/blog/" },
   { label: "Herramientas", href: "/herramientas" },
 ];
 

@@ -759,10 +759,10 @@ export default function LandingPage() {
             <div>
               <h4 className="text-white font-semibold mb-3 text-sm">Recursos</h4>
               <ul className="space-y-2 text-sm">
-                <li><Link href="/blog" className="hover:text-white transition">Blog autónomos</Link></li>
+                <li><Link href="https://kuentas.eu/blog/" className="hover:text-white transition">Blog autónomos</Link></li>
                 <li><Link href="/herramientas/calculadora-iva" className="hover:text-white transition">Calculadora IVA</Link></li>
-                <li><Link href="/blog/gastos-deducibles-autonomos-lista-completa" className="hover:text-white transition">Gastos deducibles</Link></li>
-                <li><Link href="/blog/modelo-303-iva-trimestral-guia" className="hover:text-white transition">Guía Modelo 303</Link></li>
+                <li><Link href="https://kuentas.eu/blog/gastos-deducibles-autonomos-2026/" className="hover:text-white transition">Gastos deducibles</Link></li>
+                <li><Link href="https://kuentas.eu/blog/modelo-303-iva-paso-a-paso-2026.html" className="hover:text-white transition">Guía Modelo 303</Link></li>
               </ul>
             </div>
             <div>

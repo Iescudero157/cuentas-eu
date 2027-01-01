@@ -277,7 +277,7 @@ export default function CalculadoraIVAPage() {
 
         <div className="mt-8">
           <Link
-            href="/blog/modelo-303-iva-trimestral-guia"
+            href="https://kuentas.eu/blog/modelo-303-iva-paso-a-paso-2026.html"
             className="inline-flex items-center gap-2 text-[#2A5AAE] font-semibold text-sm hover:underline"
           >
             → Leer la guía completa del Modelo 303
