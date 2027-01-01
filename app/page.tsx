@@ -148,7 +148,7 @@ const faqs = [
   },
   {
     q: "¿Necesito saber de contabilidad para usarlo?",
-    a: "No. Con los planes de pago, la IA propone la categoría de cada gasto que registras o escaneas; tú solo revisas y confirmas. Si algo no está bien categorizado, lo corriges con un clic.",
+    a: "No. Con los planes de pago, la IA propone la categoría de cada gasto que registras o escaneas; tú solo revisas y confirmas. Si la categoría no es la correcta, la cambias antes de guardar.",
   },
   {
     q: "¿Sustituye a mi gestoría?",
@@ -199,48 +199,12 @@ const jsonLdSoftware = {
 const jsonLdFaq = {
   "@context": "https://schema.org",
   "@type": "FAQPage",
-  mainEntity: [
-    {
-      "@type": "Question",
-      name: "¿Cómo entran mis movimientos bancarios en KUENTAS.EU?",
-      acceptedAnswer: {
-        "@type": "Answer",
-        text: "Importándolos desde el fichero CSV que descargas de tu banca online, escaneando tickets y facturas con la cámara o registrándolos a mano. KUENTAS.EU no se conecta a tu banco ni almacena tus credenciales bancarias.",
-      },
-    },
-    {
-      "@type": "Question",
-      name: "¿Necesito saber de contabilidad para usar KUENTAS.EU?",
-      acceptedAnswer: {
-        "@type": "Answer",
-        text: "No. Con los planes de pago, la IA propone la categoría de cada gasto que registras o escaneas; tú solo revisas y confirmas con un clic.",
-      },
-    },
-    {
-      "@type": "Question",
-      name: "¿KUENTAS.EU sustituye a mi gestoría?",
-      acceptedAnswer: {
-        "@type": "Answer",
-        text: "No. KUENTAS.EU es un software, no una gestoría: ordena tus facturas y gastos y te da una previsión orientativa del IVA y del IRPF. La presentación de los modelos y el asesoramiento siguen siendo cosa tuya o de tu asesor, a quien puedes pasar tus datos exportados en CSV o PDF.",
-      },
-    },
-    {
-      "@type": "Question",
-      name: "¿Cuánto cuesta KUENTAS.EU?",
-      acceptedAnswer: {
-        "@type": "Answer",
-        text: "Hay un plan gratuito para empezar (hasta 5 facturas al mes). El plan Autónomo cuesta 9,99€/mes e incluye facturas ilimitadas, IA de categorización, estimación del IVA y del IRPF en tiempo real, escáner OCR e importación CSV.",
-      },
-    },
-    {
-      "@type": "Question",
-      name: "¿Funciona para todo tipo de autónomos?",
-      acceptedAnswer: {
-        "@type": "Answer",
-        text: "Está pensado para autónomos en estimación directa (simplificada o normal) con IVA en régimen general: calcula previsiones orientativas de los modelos 303 y 130. No calcula módulos ni el régimen simplificado del IVA.",
-      },
-    },
-  ],
+  // Sale de las mismas preguntas que se ven en la página, para que no puedan decir cosas distintas.
+  mainEntity: faqs.map((f) => ({
+    "@type": "Question",
+    name: f.q,
+    acceptedAnswer: { "@type": "Answer", text: f.a },
+  })),
 };
 
 const jsonLdOrganization = {
