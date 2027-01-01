@@ -7,11 +7,15 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Mail, Lock, ArrowRight, AlertCircle, Info, Loader2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { destinoTrasEntrar } from "@/lib/auth/sesion-navegador";
+import NuevaContrasena, { EnlacePedido, pedirEnlace } from "./NuevaContrasena";
 
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const redirect = destinoTrasEntrar(searchParams.get("redirect"));
+  // El correo de «He olvidado mi contraseña» vuelve aquí con ?reset=1.
+  const recupera = searchParams.get("reset") === "1";
+  const [pedidoA, setPedidoA] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [errors, setErrors] = useState<{ email?: string; password?: string; general?: string }>({});
@@ -72,26 +76,16 @@ function LoginForm() {
   }
 
   async function handleForgotPassword() {
+    setPedidoA("");
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       setErrors({ email: "Introduce tu email para recuperar la contraseña" });
       return;
     }
 
-    try {
-      const supabase = createClient();
-      const { error } = await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: `${window.location.origin}/login?reset=1`,
-      });
-
-      if (error) {
-        setErrors({ general: error.message });
-      } else {
-        setErrors({ general: "" });
-        alert("Te hemos enviado un email para restablecer tu contraseña. Revisa tu bandeja de entrada.");
-      }
-    } catch {
-      setErrors({ general: "Error enviando email de recuperación" });
-    }
+    setErrors({});
+    const fallo = await pedirEnlace(email);
+    if (fallo) setErrors({ general: fallo });
+    else setPedidoA(email);
   }
 
   return (
@@ -104,6 +98,7 @@ function LoginForm() {
             <span className="text-xl font-bold text-brand-blue">KUENTAS.EU</span>
           </Link>
 
+          {recupera ? <NuevaContrasena /> : <>
           {/* Demo Mode Banner */}
           <div className="mb-6 flex items-start gap-3 bg-brand-blue/10 border border-brand-blue/20 rounded-xl p-4">
             <Info className="w-5 h-5 text-brand-blue shrink-0 mt-0.5" />
@@ -124,6 +119,8 @@ function LoginForm() {
               <p className="text-sm text-brand-danger">{errors.general}</p>
             </div>
           )}
+
+          {pedidoA && <EnlacePedido email={pedidoA} />}
 
           <form onSubmit={handleLogin} className="space-y-4" noValidate>
             <div>
@@ -203,6 +200,7 @@ function LoginForm() {
               Regístrate gratis
             </Link>
           </p>
+          </>}
         </div>
       </div>
 

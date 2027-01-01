@@ -63,7 +63,10 @@ export async function proxy(request: NextRequest) {
 
   // Redirect authenticated users away from auth pages
   const isAuthRoute = pathname === "/login" || pathname.startsWith("/registro");
-  if (isAuthRoute && user) {
+  // Menos a quien vuelve del correo a poner una contraseña nueva: el enlace ya le ha abierto la sesión, y mandarlo al
+  // panel lo dejaba sin el sitio donde escribirla.
+  const poneContrasena = pathname === "/login" && request.nextUrl.searchParams.get("reset") === "1";
+  if (isAuthRoute && user && !poneContrasena) {
     const url = request.nextUrl.clone();
     url.pathname = "/dashboard";
     return NextResponse.redirect(url);
