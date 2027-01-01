@@ -22,16 +22,17 @@ export interface ImportesTicket {
   total?: number | null;
 }
 
-/** El tipo que enseña la pantalla cuando el documento no lo indica. */
+/** El tipo con el que se abre la importación del extracto del banco, que se puede cambiar. */
 export const TIPO_IVA_POR_DEFECTO = 21;
 
 /**
  * Importes de un ticket leído. Se respetan la base y la cuota del documento si cuadran con su total (también con
  * varios tipos de IVA) o con su tipo (facturas con retención, cuyo total es menor). Si no cuadran, faltan, o el
  * usuario ha corregido el total o el tipo, se calculan con lo que hay en pantalla.
+ * Sin tipo no se supone ninguno (IGIC, «IVA incluido», recibo a mano): null hasta que la persona lo elija.
  */
-export function desgloseTicket(actual: ImportesTicket, leido: ImportesTicket): Desglose {
-  const tipo = actual.iva_rate ?? TIPO_IVA_POR_DEFECTO;
+export function desgloseTicket(actual: ImportesTicket, leido: ImportesTicket): Desglose | null {
+  const tipo = actual.iva_rate ?? null;
   const total = actual.total ?? 0;
   const base = actual.subtotal ?? 0;
   const corregido =
@@ -40,10 +41,11 @@ export function desgloseTicket(actual: ImportesTicket, leido: ImportesTicket): D
   if (!corregido && base !== 0 && actual.iva_amount != null) {
     const cuota = actual.iva_amount;
     const cuadra = (a: number, b: number) => Math.abs(a - b) <= 0.02;
-    if (cuadra(base + cuota, total) || cuadra(cuota, (base * tipo) / 100)) {
+    if (cuadra(base + cuota, total) || (tipo !== null && cuadra(cuota, (base * tipo) / 100))) {
       return { base: redondear(base), iva: redondear(cuota) };
     }
   }
+  if (tipo === null) return null;
   if (total !== 0) return separarIva(total, tipo);
   return { base: redondear(base), iva: redondear((base * tipo) / 100) };
 }

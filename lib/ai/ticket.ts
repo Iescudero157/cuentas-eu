@@ -47,6 +47,8 @@ Reglas importantes:
 - total: lo que se paga, con el IVA incluido. No es lo entregado en efectivo ni el cambio.
 - subtotal: la base imponible. iva_amount: la cuota de IVA. Con varios tipos de IVA, la suma de las bases y la suma de las cuotas.
 - iva_rate: 0, 4, 10 o 21. Con varios tipos de IVA, el de la base más alta, y dilo en notes.
+- El IGIC, el IPSI y el IVA de otro país no son IVA español: iva_rate e iva_amount, null, y dilo en notes.
+- currency: la moneda de los importes, con su código de tres letras (EUR, USD, GBP…). Si no se ve ninguna, null. No lo repitas en notes.
 - Si el documento no desglosa la base o la cuota, null: no las calcules.
 - Si hay varias facturas o tickets, los datos del primero, y dilo en notes.
 - type: "gasto" para tickets y facturas de compra (lo más habitual), "ingreso" si es una factura emitida por el autónomo a un cliente.
@@ -68,6 +70,7 @@ const PROPIEDADES: Record<string, unknown> = {
   iva_rate: { anyOf: [{ type: "number", enum: [0, 4, 10, 21] }, { type: "null" }] },
   iva_amount: nulo("number"),
   total: nulo("number"),
+  currency: nulo("string"),
   type: { type: "string", enum: ["gasto", "ingreso"] },
   category: { type: "string", enum: [...CATEGORIAS] },
   deductible: { type: "boolean" },
@@ -140,19 +143,26 @@ function fecha(v: unknown): string | null {
 export function limpiarTicket(d: Record<string, unknown>): TicketLeido {
   const tipo = numero(d.iva_rate);
   const confianza = numero(d.confidence);
+  // Un importe en otra moneda no se apunta como euros: se dice en la nota y lo escribe la persona.
+  const moneda = (texto(d.currency) ?? "EUR").toUpperCase();
+  const enEuros = moneda === "EUR" || moneda === "€";
+  const total = numero(d.total);
+  const importe = (v: unknown) => (enEuros ? numero(v) : null);
+  const cifra = total === null ? "" : `, con un total de ${total.toLocaleString("es-ES", { minimumFractionDigits: 2 })}`;
+  const notas = [enEuros ? null : `El documento está en ${moneda}${cifra}: escribe tú el total en euros.`, texto(d.notes)];
   return {
     date: fecha(d.date),
     vendor: texto(d.vendor),
     description: texto(d.description),
-    subtotal: numero(d.subtotal),
+    subtotal: importe(d.subtotal),
     iva_rate: tipo !== null && [0, 4, 10, 21].includes(tipo) ? tipo : null,
-    iva_amount: numero(d.iva_amount),
-    total: numero(d.total),
+    iva_amount: importe(d.iva_amount),
+    total: importe(d.total),
     type: d.type === "ingreso" ? "ingreso" : "gasto",
     category: (CATEGORIAS as readonly unknown[]).includes(d.category) ? String(d.category) : "otros",
     deductible: d.deductible === true,
     confidence: Math.min(1, Math.max(0, confianza ?? 0)),
-    notes: texto(d.notes),
+    notes: notas.filter(Boolean).join(" ") || null,
   };
 }
 
@@ -170,6 +180,6 @@ export async function leerTicket(
 ): Promise<LecturaTicket> {
   const { texto: textoIA, datos } = await pedirJson(clave, peticionTicket(formato, base64), pedir);
   const ticket = limpiarTicket(datos);
-  const vacio = ticket.total === null && ticket.subtotal === null && !ticket.vendor && !ticket.date;
+  const vacio = numero(datos.total) === null && numero(datos.subtotal) === null && !ticket.vendor && !ticket.date;
   return { ticket: datos.is_document === false || vacio ? null : ticket, textoIA };
 }

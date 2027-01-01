@@ -10,5 +10,6 @@ export const AVISO_IA_ILEGIBLE = `No hemos podido leer el documento. ${A_MANO} T
 export const AVISO_NO_ES_TICKET = `En el documento no vemos un ticket ni una factura. ${A_MANO}`;
 export const AVISO_PDF_LARGO = `El PDF tiene demasiadas páginas. ${A_MANO} También puedes subir solo las de la factura.`;
 export const AVISO_PDF_CLAVE = `El PDF está protegido con contraseña. ${A_MANO} También puedes subir una copia sin contraseña.`;
+export const AVISO_TOPE = `Has pasado muchos documentos seguidos y la lectura automática descansa un rato. ${A_MANO} También puedes volver a intentarlo más tarde.`;
 export const AVISO_PESA = `El documento pesa más de 4 MB. ${A_MANO} También puedes hacerle una foto.`;
 export const AVISO_FORMATO = `No podemos leer este tipo de archivo: usa JPEG, PNG, WEBP o PDF. ${A_MANO}`;

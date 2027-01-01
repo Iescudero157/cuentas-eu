@@ -257,7 +257,9 @@ function ImportarContent() {
         return;
       }
 
-      const { base, iva } = desgloseTicket(editableOcr, ocrResult ?? {});
+      const desglose = desgloseTicket(editableOcr, ocrResult ?? {});
+      if (!desglose) return;
+      const { base, iva } = desglose;
 
       const res = await fetch("/api/transactions", {
         method: "POST",
@@ -301,6 +303,11 @@ function ImportarContent() {
   }
 
   const desgloseOcr = desgloseTicket(editableOcr, ocrResult ?? {});
+  const faltaOcr = desgloseOcr
+    ? desgloseOcr.base === 0 ? "Escribe el total para poder guardar." : null
+    : !editableOcr.total && !editableOcr.subtotal
+      ? "Escribe el total y elige el tipo de IVA para poder guardar."
+      : "El documento no dice el tipo de IVA: elígelo para poder guardar. Si no lleva IVA español (IGIC, exento o de otro país), 0%.";
 
   // ─── CSV derived ──────────────────────────────────────────────────────────
 
@@ -756,11 +763,12 @@ function ImportarContent() {
                       <div className="flex items-center px-4 py-3 gap-4">
                         <span className="text-xs text-brand-muted w-24 shrink-0">IVA (%)</span>
                         <select
-                          value={editableOcr.iva_rate ?? TIPO_IVA_POR_DEFECTO}
+                          value={editableOcr.iva_rate ?? ""}
                           onChange={(e) => setEditableOcr((p) => ({ ...p, iva_rate: parseInt(e.target.value) }))}
                           className="flex-1 text-brand-text bg-transparent border-b border-brand-border/50 focus:border-brand-blue outline-none py-0.5"
                         >
-                          <option value={0}>0%</option>
+                          {editableOcr.iva_rate == null && <option value="">Elige el tipo</option>}
+                          <option value={0}>0% (sin IVA)</option>
                           <option value={4}>4%</option>
                           <option value={10}>10%</option>
                           <option value={21}>21%</option>
@@ -769,7 +777,7 @@ function ImportarContent() {
                       <div className="flex items-center px-4 py-3 gap-4">
                         <span className="text-xs text-brand-muted w-24 shrink-0">Se guardará</span>
                         <span className="text-brand-text">
-                          Base {formatCurrency(desgloseOcr.base)} + IVA {formatCurrency(desgloseOcr.iva)}
+                          {desgloseOcr ? <>Base {formatCurrency(desgloseOcr.base)} + IVA {formatCurrency(desgloseOcr.iva)}</> : "—"}
                         </span>
                       </div>
                       {/* Type */}
@@ -840,15 +848,13 @@ function ImportarContent() {
                       </div>
                     )}
 
-                    {saveOcrResult !== "ok" && desgloseOcr.base === 0 && (
-                      <p className="text-xs text-brand-muted">Escribe el total para poder guardar.</p>
-                    )}
+                    {saveOcrResult !== "ok" && faltaOcr && <p className="text-xs text-brand-muted">{faltaOcr}</p>}
 
                     <div className="flex gap-3">
                       {saveOcrResult !== "ok" && (
                         <button
                           onClick={handleSaveOcr}
-                          disabled={savingOcr || desgloseOcr.base === 0}
+                          disabled={savingOcr || faltaOcr !== null}
                           className="flex-1 bg-brand-blue text-white font-semibold py-2.5 rounded-xl hover:opacity-90 transition disabled:opacity-60 flex items-center justify-center gap-2 text-sm"
                         >
                           {savingOcr ? (

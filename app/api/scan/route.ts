@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { esPlanDePago, planEfectivo } from "@/lib/plan";
 import { MODELOS, lineaRegistroIA } from "@/lib/ai/claude";
-import { AVISO_FORMATO, AVISO_NO_ES_TICKET, AVISO_PESA, MAX_BYTES_DOCUMENTO } from "@/lib/ai/avisos";
+import { AVISO_FORMATO, AVISO_NO_ES_TICKET, AVISO_PESA, AVISO_TOPE, MAX_BYTES_DOCUMENTO } from "@/lib/ai/avisos";
 import { formatoDe, leerTicket, respuestaSinLectura } from "@/lib/ai/ticket";
 import { limitarTasa } from "@/lib/verifactu/seguridad-http";
 
@@ -10,6 +10,8 @@ export const maxDuration = 30; // OCR can take a few seconds
 
 /** Documentos por cuenta y hora. Holgado: frena un uso automatizado, no a quien pasa sus tickets del mes. */
 const MAX_ESCANEOS_POR_HORA = 60;
+/** Y por día, contados en scan_jobs: el de la hora vive en la memoria de cada instancia del servidor. */
+const MAX_ESCANEOS_POR_DIA = 200;
 
 export async function POST(request: Request) {
   const supabase = await createClient();
@@ -66,9 +68,16 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: AVISO_FORMATO }, { status: 400 });
   }
 
-  if (!limitarTasa(`ia-ticket:${user.id}`, MAX_ESCANEOS_POR_HORA, 60 * 60 * 1000).permitido) {
-    const { estado, cuerpo } = respuestaSinLectura(null);
-    return NextResponse.json(cuerpo, { status: estado });
+  const { count: escaneosHoy } = await supabase
+    .from("scan_jobs")
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", user.id)
+    .gte("created_at", new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString());
+  if (
+    (escaneosHoy ?? 0) >= MAX_ESCANEOS_POR_DIA ||
+    !limitarTasa(`ia-ticket:${user.id}`, MAX_ESCANEOS_POR_HORA, 60 * 60 * 1000).permitido
+  ) {
+    return NextResponse.json({ error: AVISO_TOPE, a_mano: true }, { status: 429 });
   }
 
   // Create a scan job record
