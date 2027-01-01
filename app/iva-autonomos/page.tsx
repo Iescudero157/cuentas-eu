@@ -158,7 +158,12 @@ export default function IVAAutonomosPage() {
           {/* Price anchor */}
           <div className="bg-brand-gray rounded-2xl border border-brand-border p-7">
             <p className="text-sm font-semibold text-brand-muted mb-4 uppercase tracking-wide">Lo que cuesta Kuentas</p>
-            <div className="flex items-end gap-3 mb-3">
+            <div className="flex items-stretch gap-3 mb-3">
+              <div className="flex-1 bg-brand-blue/10 rounded-xl p-4 text-center">
+                <p className="text-xs text-brand-blue font-semibold mb-1">Plan Gratis</p>
+                <p className="text-3xl font-extrabold text-brand-blue">€0</p>
+                <p className="text-xs text-brand-muted mt-1">con la estimación del IVA</p>
+              </div>
               <div className="flex-1 bg-green-50 rounded-xl p-4 text-center border border-green-100">
                 <p className="text-xs text-brand-success font-semibold mb-1">Plan Autónomo</p>
                 <p className="text-3xl font-extrabold text-brand-success">€9,99</p>

@@ -168,7 +168,12 @@ export default function GastosDeduciblesPage() {
           {/* Price anchor */}
           <div className="bg-white rounded-2xl border border-brand-border p-7 shadow-sm">
             <p className="text-xs font-semibold text-brand-muted uppercase tracking-wide mb-4">Lo que cuesta Kuentas</p>
-            <div className="flex items-center gap-3 mb-5">
+            <div className="flex items-stretch gap-3 mb-5">
+              <div className="flex-1 text-center bg-brand-blue/10 rounded-xl p-4">
+                <p className="text-xs text-brand-blue font-semibold mb-1">Plan Gratis</p>
+                <p className="text-2xl font-extrabold text-brand-blue">€0</p>
+                <p className="text-xs text-brand-muted mt-1">con la IA que propone la categoría</p>
+              </div>
               <div className="flex-1 text-center bg-green-50 rounded-xl p-4 border border-green-100">
                 <p className="text-xs text-brand-success font-semibold mb-1">Plan Autónomo</p>
                 <p className="text-2xl font-extrabold text-brand-success">€9,99</p>
