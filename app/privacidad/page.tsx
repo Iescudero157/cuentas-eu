@@ -21,7 +21,7 @@ export default function PrivacidadPage() {
 
       <main className="max-w-4xl mx-auto px-4 py-12">
         <h1 className="text-3xl font-bold text-brand-text mb-2">Política de Privacidad</h1>
-        <p className="text-brand-muted mb-8">Última actualización: 25 de diciembre de 2026. El 30 de diciembre cambió el proveedor del correo en el que recibimos el aviso de cada registro (apartado 5).</p>
+        <p className="text-brand-muted mb-8">Última actualización: 1 de enero de 2027. El 30 de diciembre de 2026 cambió el proveedor del correo en el que recibimos el aviso de cada registro (apartado 5).</p>
 
         <section className="border-l-4 border-brand-blue bg-slate-50 rounded-md px-4 py-3 mb-8 text-sm text-brand-text leading-relaxed">
           <h2 className="font-bold mb-2">Cambio de responsable del tratamiento</h2>
@@ -82,7 +82,6 @@ export default function PrivacidadPage() {
               <li>Estimar obligaciones fiscales (IVA, IRPF)</li>
               <li>Categorizar gastos mediante inteligencia artificial</li>
               <li>Generar predicciones de flujo de caja</li>
-              <li>Enviar alertas sobre fechas fiscales</li>
               <li>Darte la bienvenida al registrarte y atender tus consultas</li>
               <li>Enviarte el boletín o novedades de MILBROTES, S.L., solo si marcas su casilla y lo confirmas por correo</li>
             </ul>
