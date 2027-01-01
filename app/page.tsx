@@ -65,7 +65,7 @@ const plans = [
     name: "Gratis",
     price: "0",
     desc: "Para empezar",
-    features: ["Dashboard básico", "5 facturas/mes", "Categorización manual", "Resumen mensual"],
+    features: ["Dashboard básico", "5 facturas/mes", "Categorización manual", "Resumen mensual", "Plazos fiscales en pantalla"],
     cta: "Empezar gratis",
     href: "/registro",
     highlighted: false,

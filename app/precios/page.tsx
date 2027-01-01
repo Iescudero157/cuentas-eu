@@ -24,12 +24,12 @@ const plans = [
       "Facturación VERI*FACTU: QR y envío a la AEAT (se activa a petición)",
       "Categorización manual de gastos",
       "Resumen mensual de ingresos/gastos",
+      "Plazos fiscales en pantalla (303, 130, 100)",
       "App web y móvil",
     ],
     unavailable: [
       "IA categorización automática",
       "Estimación IRPF e IVA en tiempo real",
-      "Plazos fiscales en pantalla",
       "Escaneo OCR de facturas",
     ],
     cta: "Empezar gratis",

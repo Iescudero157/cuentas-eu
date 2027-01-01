@@ -49,7 +49,7 @@ const faqs = [
   },
   {
     q: "¿Qué incluye el plan gratuito comparado con el de pago?",
-    a: "El plan gratuito incluye hasta 5 facturas al mes, categorización manual de gastos y el dashboard financiero básico. El plan Autónomo (€9,99/mes) desbloquea facturas ilimitadas, la categorización automática con IA, la estimación del IVA y del IRPF en tiempo real, el OCR de facturas y los plazos fiscales en pantalla.",
+    a: "El plan gratuito incluye hasta 5 facturas al mes, categorización manual de gastos, el dashboard financiero básico y los plazos fiscales en pantalla. El plan Autónomo (€9,99/mes) desbloquea facturas ilimitadas, la categorización automática con IA, la estimación del IVA y del IRPF en tiempo real y el OCR de facturas.",
   },
 ];
 
