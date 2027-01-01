@@ -132,13 +132,15 @@ export default function PrivacidadPage() {
                 <a href="https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data" target="_blank" rel="noopener nofollow" className="text-brand-blue underline">
                   política de conservación
                 </a>{" "}
-                los borra en 30 días, salvo que la ley obligue a guardarlos más tiempo o haya que investigar un uso indebido.
-                Las transferencias fuera del Espacio Económico Europeo se amparan en las cláusulas contractuales tipo de la
+                los borra en un máximo de 30 días, salvo que la ley obligue a guardarlos más tiempo o que sus sistemas
+                automáticos de seguridad los marquen por un posible incumplimiento de sus normas de uso: en ese caso puede
+                conservarlos hasta 2 años, y la puntuación de esa revisión, hasta 7. Las transferencias fuera del
+                Espacio Económico Europeo se amparan en las cláusulas contractuales tipo de la
                 Comisión Europea de su{" "}
                 <a href="https://www.anthropic.com/legal/data-processing-addendum" target="_blank" rel="noopener nofollow" className="text-brand-blue underline">
                   acuerdo de tratamiento de datos
                 </a>
-                . Documentos consultados el 1 de enero de 2027
+                . Documentos consultados el 1 de enero de 2027.
               </li>
               <li>Resend, para el envío por correo electrónico de las facturas que tú decides enviar y de los avisos sobre tu plan</li>
               <li>
