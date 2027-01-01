@@ -6,22 +6,32 @@ import { useRouter } from "next/navigation";
 import { AlertCircle, Loader2, Lock, Mail, MailCheck } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import {
+  ENLACE_CANJEADO,
   MINIMO_CONTRASENA,
   avisoAlGuardar,
   avisoAlPedir,
+  enlaceSinCanjear,
   estadoDelEnlace,
   faltaSesion,
+  marcaDelEnlace,
+  pedidoHaceNada,
   type EstadoEnlace,
 } from "@/lib/auth/recuperar";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+/** El último enlace que ha salido desde esta página. */
+let ultimo = { email: "", cuando: 0 };
+
 /** Pide el correo con el enlace. Devuelve el aviso si algo falla, o null si ha salido. */
 export async function pedirEnlace(email: string): Promise<string | null> {
+  // Pedir otro antes de tiempo dejaría sin valor el correo que ya va de camino: se avisa sin pedirlo.
+  if (pedidoHaceNada(ultimo, email, Date.now())) return avisoAlPedir("over_email_send_rate_limit");
   try {
     const { error } = await createClient().auth.resetPasswordForEmail(email, {
       redirectTo: `${window.location.origin}/login?reset=1`,
     });
+    if (!error) ultimo = { email: email.trim().toLowerCase(), cuando: Date.now() };
     return error ? avisoAlPedir(error.code) : null;
   } catch {
     return avisoAlPedir(undefined);
@@ -33,7 +43,7 @@ export function EnlacePedido({ email }: { email: string }) {
   return (
     <div role="status" className="mb-4 p-3 bg-brand-blue/10 border border-brand-blue/20 rounded-lg flex items-start gap-2">
       <MailCheck className="w-4 h-4 text-brand-blue shrink-0 mt-0.5" />
-      <p className="text-sm text-brand-text break-words min-w-0">
+      <p className="text-sm text-brand-text wrap-anywhere min-w-0">
         Si hay una cuenta con {email}, te llegará un correo con un enlace para poner una contraseña nueva. Ábrelo en
         este mismo navegador.
       </p>
@@ -45,7 +55,7 @@ const TITULO: Record<Exclude<EstadoEnlace, "comprobando" | "valido">, [string, s
   caducado: ["Este enlace ya no sirve", "Ha caducado o ya se ha usado. Pide otro y te lo enviamos ahora."],
   "otro-navegador": [
     "Abre el enlace donde lo pediste",
-    "Solo funciona en el navegador y el equipo desde los que lo pediste. Ábrelo allí, o pide otro desde aquí.",
+    "Vale una sola vez, solo el último que se pide, y solo en el navegador y el equipo desde los que se pidió. Ábrelo allí, o pide otro desde aquí.",
   ],
   "sin-enlace": ["Recuperar la contraseña", "Escribe tu email y te enviamos un enlace para poner una nueva."],
 };
@@ -54,6 +64,7 @@ const TITULO: Record<Exclude<EstadoEnlace, "comprobando" | "valido">, [string, s
 export default function NuevaContrasena() {
   const router = useRouter();
   const [estado, setEstado] = useState<EstadoEnlace>("comprobando");
+  const [cuenta, setCuenta] = useState("");
   const [clave, setClave] = useState("");
   const [email, setEmail] = useState("");
   const [pedidoA, setPedidoA] = useState("");
@@ -62,20 +73,33 @@ export default function NuevaContrasena() {
 
   useEffect(() => {
     let activa = true;
-    // La librería quita el código de la dirección al usarlo: se mira antes.
-    const traeCodigo = new URLSearchParams(window.location.search).has("code");
+    // La librería quita el código de la dirección solo si lo canjea: se mira antes y después.
+    const codigo = () => new URLSearchParams(window.location.search).get("code");
+    const traia = codigo();
     (async () => {
       let error: unknown = null;
-      let haySesion = false;
+      let usuario: { id: string; email?: string } | null = null;
       try {
         const { auth } = createClient();
         // Al crear el cliente se canjea el código de la dirección; initialize() espera a que termine y dice si falló.
         error = (await auth.initialize()).error;
-        haySesion = Boolean((await auth.getSession()).data.session);
+        usuario = (await auth.getSession()).data.session?.user ?? null;
       } catch (e) {
         error = e;
       }
-      if (activa) setEstado(estadoDelEnlace({ error, haySesion, traeCodigo }));
+      if (!activa) return;
+      const queda = codigo();
+      let apuntado: string | null = null;
+      try {
+        // Canjeado ahora: se apunta, por si se vuelve a pulsar el mismo enlace con esta sesión abierta.
+        if (traia && !queda && usuario && !error) localStorage.setItem(ENLACE_CANJEADO, marcaDelEnlace(traia, usuario.id));
+        apuntado = localStorage.getItem(ENLACE_CANJEADO);
+      } catch {
+        // Sin almacenamiento en este navegador: un enlace repetido pedirá otro.
+      }
+      const sinCanjear = enlaceSinCanjear({ queda, usuario: usuario?.id ?? null, apuntado });
+      setCuenta(usuario?.email ?? "");
+      setEstado(estadoDelEnlace({ error, haySesion: Boolean(usuario), sinCanjear }));
     })();
     return () => {
       activa = false;
@@ -136,10 +160,22 @@ export default function NuevaContrasena() {
 
   return (
     <>
-      <h1 className="text-2xl font-bold text-brand-text mb-2">{titulo}</h1>
-      <p className="text-brand-muted mb-8">{texto}</p>
+      {/* aria-live: si al guardar resulta que hay que pedir otro enlace, el cambio de pantalla se anuncia. */}
+      <div aria-live="polite">
+        <h1 className="text-2xl font-bold text-brand-text mb-2">{titulo}</h1>
+        <p className="text-brand-muted mb-8 wrap-anywhere">
+          {poner && cuenta && (
+            <>
+              Para la cuenta <strong className="font-semibold text-brand-text">{cuenta}</strong>.{" "}
+            </>
+          )}
+          {texto}
+        </p>
+      </div>
       {pedidoA && <EnlacePedido email={pedidoA} />}
       <form onSubmit={poner ? guardar : pedir} className="space-y-4" noValidate>
+        {/* Oculto, para que el gestor de contraseñas guarde la nueva en la cuenta que es. */}
+        {poner && cuenta && <input type="text" name="username" autoComplete="username" value={cuenta} readOnly hidden />}
         <div>
           <label htmlFor="recuperar" className="block text-sm font-medium text-brand-text mb-1.5">
             {poner ? "Contraseña nueva" : "Email"}
@@ -149,6 +185,7 @@ export default function NuevaContrasena() {
             <input
               id="recuperar"
               key={poner ? "clave" : "email"}
+              name={poner ? "password" : "email"}
               type={poner ? "password" : "email"}
               autoComplete={poner ? "new-password" : "email"}
               value={poner ? clave : email}

@@ -16,6 +16,7 @@ function LoginForm() {
   // El correo de «He olvidado mi contraseña» vuelve aquí con ?reset=1.
   const recupera = searchParams.get("reset") === "1";
   const [pedidoA, setPedidoA] = useState("");
+  const [pidiendo, setPidiendo] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [errors, setErrors] = useState<{ email?: string; password?: string; general?: string }>({});
@@ -83,7 +84,10 @@ function LoginForm() {
     }
 
     setErrors({});
+    // Un doble clic pedía dos: el segundo no mandaba nada y dejaba sin valor el correo del primero.
+    setPidiendo(true);
     const fallo = await pedirEnlace(email);
+    setPidiendo(false);
     if (fallo) setErrors({ general: fallo });
     else setPedidoA(email);
   }
@@ -147,7 +151,8 @@ function LoginForm() {
                 <button
                   type="button"
                   onClick={handleForgotPassword}
-                  className="text-xs text-brand-blue hover:underline"
+                  disabled={pidiendo}
+                  className="text-xs text-brand-blue hover:underline disabled:opacity-60"
                 >
                   He olvidado mi contraseña
                 </button>
