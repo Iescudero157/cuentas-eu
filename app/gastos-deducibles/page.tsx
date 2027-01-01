@@ -61,7 +61,7 @@ const faqs = [
   },
   {
     q: "¿Qué diferencia hay entre el plan gratuito y el de pago en cuanto a gastos?",
-    a: "El plan gratuito incluye categorización manual de gastos. El plan Autónomo (€9,99/mes) activa la categorización automática con IA, el escáner OCR de facturas y tickets y la estimación del IVA y del IRPF en tiempo real.",
+    a: "Con el plan gratuito registras tus gastos a mano, la IA propone la categoría de cada uno y todos entran en la estimación del IVA y del IRPF en tiempo real. El plan Autónomo (€9,99/mes) añade el escáner OCR, que lee los datos de tus facturas y tickets.",
   },
 ];
 

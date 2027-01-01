@@ -159,9 +159,9 @@ export default function DeclaracionesHaciendaPage() {
           </div>
           <div className="bg-white rounded-2xl border border-brand-border p-7 shadow-sm">
             <div className="bg-brand-blue/10 rounded-xl p-4 text-center mb-4">
-              <p className="text-sm text-brand-muted mb-1">Plan Autónomo</p>
-              <p className="text-3xl font-extrabold text-brand-blue">€9,99/mes</p>
-              <p className="text-xs text-brand-muted mt-1">Sin permanencia · Plan gratis disponible</p>
+              <p className="text-sm text-brand-muted mb-1">Incluido en el plan gratuito</p>
+              <p className="text-3xl font-extrabold text-brand-blue">€0/mes</p>
+              <p className="text-xs text-brand-muted mt-1">Facturas ilimitadas y escaneo de tickets, con el plan Autónomo: €9,99/mes, sin permanencia</p>
             </div>
             <Link
               href="/registro"

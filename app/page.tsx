@@ -65,7 +65,14 @@ const plans = [
     name: "Gratis",
     price: "0",
     desc: "Para empezar",
-    features: ["Dashboard básico", "5 facturas/mes", "Categorización manual", "Resumen mensual", "Plazos fiscales en pantalla"],
+    features: [
+      "Dashboard básico",
+      "5 facturas/mes",
+      "La IA propone la categoría de tus gastos",
+      "Estimación de IVA e IRPF",
+      "Resumen mensual",
+      "Plazos fiscales en pantalla",
+    ],
     cta: "Empezar gratis",
     href: "/registro",
     highlighted: false,
@@ -75,11 +82,10 @@ const plans = [
     price: "9,99",
     desc: "Todo lo que necesitas",
     features: [
-      "Importación CSV de movimientos",
-      "IA categorización",
-      "Estimación impuestos",
+      "Todo lo del plan Gratis",
       "Facturas ilimitadas",
-      "Plazos fiscales en pantalla",
+      "Escaneo de tickets y facturas con IA",
+      "Importación CSV de movimientos",
       "Soporte prioritario",
     ],
     cta: "Elegir plan",
@@ -105,6 +111,7 @@ const plans = [
     desc: "Para profesionales",
     features: [
       "Todo de Creator",
+      "Exportación a ClassicConta (AIG)",
       "Soporte por email",
     ],
     cta: "Contactar ventas",
@@ -148,7 +155,7 @@ const faqs = [
   },
   {
     q: "¿Necesito saber de contabilidad para usarlo?",
-    a: "No. Con los planes de pago, la IA propone la categoría de cada gasto que registras o escaneas; tú solo revisas y confirmas. Si la categoría no es la correcta, la cambias antes de guardar.",
+    a: "No. La IA propone la categoría de cada gasto que registras, también en el plan Gratis, y en los planes de pago lee además tus tickets y facturas; tú solo revisas y confirmas. Si la categoría no es la correcta, la cambias antes de guardar.",
   },
   {
     q: "¿Sustituye a mi gestoría?",

@@ -22,15 +22,14 @@ const plans = [
       "Dashboard financiero básico",
       "Hasta 5 facturas/mes",
       "Facturación VERI*FACTU: QR y envío a la AEAT (se activa a petición)",
-      "Categorización manual de gastos",
+      "🤖 La IA propone la categoría de cada gasto",
+      "📊 Estimación IRPF e IVA en tiempo real",
       "Resumen mensual de ingresos/gastos",
       "Plazos fiscales en pantalla (303, 130, 100)",
       "App web y móvil",
     ],
     unavailable: [
-      "IA categorización automática",
-      "Estimación IRPF e IVA en tiempo real",
-      "Escaneo OCR de facturas",
+      "Escaneo OCR de facturas y tickets",
     ],
     cta: "Empezar gratis",
     highlighted: false,
@@ -44,12 +43,9 @@ const plans = [
     icon: Zap,
     color: "text-brand-blue",
     features: [
+      "Todo lo del plan Gratis",
       "Facturas ilimitadas",
-      "Facturación VERI*FACTU: QR y envío a la AEAT (se activa a petición)",
-      "🤖 IA categorización automática",
-      "📊 Estimación IRPF e IVA en tiempo real",
-      "📅 Plazos fiscales en pantalla (303, 130, 100)",
-      "🔍 Escaneo OCR de facturas y tickets",
+      "🔍 Escaneo OCR de facturas y tickets con IA",
       "📥 Importación CSV desde tu banco",
       "📧 Envío de facturas por email",
       "Soporte prioritario",
@@ -83,6 +79,7 @@ const plans = [
     color: "text-brand-success",
     features: [
       "Todo de Creator",
+      "📒 Exportación a ClassicConta (AIG)",
       "Soporte por email",
     ],
     cta: "Contactar ventas",
@@ -193,11 +190,11 @@ export default function PreciosPage() {
             Planes simples, sin sorpresas
           </h1>
           <p className="mt-3 text-lg text-brand-muted">
-            Empieza gratis. La IA se activa desde el plan Autónomo. Cancela cuando quieras.
+            Empieza gratis, con la estimación de tu IVA e IRPF incluida. Cancela cuando quieras.
           </p>
-          <div className="mt-4 inline-flex items-center gap-2 bg-brand-blue/10 text-brand-blue px-4 py-2 rounded-full text-sm font-medium">
-            <Sparkles className="w-4 h-4" />
-            La IA incluye: categorización automática de gastos y OCR de facturas y tickets
+          <div className="mt-4 mx-auto flex w-fit items-center gap-2 bg-brand-blue/10 text-brand-blue px-4 py-2 rounded-full text-sm font-medium">
+            <Sparkles className="w-4 h-4 shrink-0" />
+            IA gratis: propone la categoría de cada gasto. Desde el plan Autónomo: lee tus tickets y facturas
           </div>
 
           {/* Sello de seguridad de la pasarela de pago */}

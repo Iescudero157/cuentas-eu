@@ -60,7 +60,7 @@ export default function PlanLimitBanner({ used, limit, modal = false, onDismiss 
           </h3>
           <p className="text-sm text-brand-muted mt-1">
             {isAtLimit
-              ? `Has creado las ${limit} facturas incluidas en el plan Gratis. Actualiza al plan Autónomo para crear facturas ilimitadas, activar la IA y mucho más.`
+              ? `Has creado las ${limit} facturas incluidas en el plan Gratis. Actualiza al plan Autónomo para crear facturas ilimitadas y escanear tus tickets y facturas con IA.`
               : `El plan Gratis incluye ${limit} facturas/mes. Has usado ${used}. Actualiza ahora para disfrutar de facturas ilimitadas.`
             }
           </p>

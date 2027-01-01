@@ -145,7 +145,7 @@ export default function IVAAutonomosPage() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-center">
           <div>
             <h2 className="text-2xl font-bold text-brand-text mb-2">Todo lo que incluye la gestión de IVA</h2>
-            <p className="text-brand-muted text-sm mb-6">Disponible desde el plan Autónomo — €9,99/mes. Sin permanencia.</p>
+            <p className="text-brand-muted text-sm mb-6">La estimación del IVA está incluida en el plan gratuito. El escaneo de facturas y tickets, desde el plan Autónomo (€9,99/mes), sin permanencia.</p>
             <ul className="space-y-3">
               {features.map((f) => (
                 <li key={f} className="flex items-start gap-3">
