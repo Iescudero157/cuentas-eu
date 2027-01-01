@@ -54,7 +54,7 @@ const features = [
   },
   {
     icon: Shield,
-    title: "Alertas fiscales",
+    title: "Plazos fiscales en pantalla",
     desc: "Calendario con los próximos plazos fiscales del 303, el 130 y la renta, destacados cuando se acerca la fecha.",
     color: "bg-rose-500",
   },
@@ -79,7 +79,7 @@ const plans = [
       "IA categorización",
       "Estimación impuestos",
       "Facturas ilimitadas",
-      "Alertas fiscales",
+      "Plazos fiscales en pantalla",
       "Soporte prioritario",
     ],
     cta: "Elegir plan",
@@ -192,7 +192,7 @@ const jsonLdSoftware = {
     "Estimación del IRPF (modelo 130)",
     "Facturación legal",
     "Cash flow forecast 3 meses",
-    "Alertas fiscales automáticas",
+    "Plazos fiscales en pantalla",
   ],
 };
 
@@ -402,7 +402,7 @@ export default function LandingPage() {
 
                 <p className="text-white/70 text-lg leading-relaxed mb-8 max-w-lg">
                   Descarga la app oficial de KUENTAS.EU para Android y gestiona tus finanzas de
-                  autónomo desde cualquier lugar: facturas, IVA, alertas fiscales y escáner de tickets.
+                  autónomo desde cualquier lugar: facturas, IVA, plazos fiscales y escáner de tickets.
                 </p>
 
                 <ul className="space-y-3 mb-10">
@@ -410,7 +410,7 @@ export default function LandingPage() {
                     "Escanea tickets con la cámara (OCR con IA)",
                     "Crea y envía facturas legales al instante",
                     "IVA e IRPF estimados en tiempo real",
-                    "Alertas automáticas de vencimientos fiscales",
+                    "Plazos fiscales en pantalla (303, 130 y renta)",
                   ].map((feat) => (
                     <li key={feat} className="flex items-center gap-3 text-white/85 text-sm">
                       <span className="shrink-0 w-5 h-5 rounded-full bg-emerald-400/20 border border-emerald-400/40 flex items-center justify-center">
@@ -481,7 +481,7 @@ export default function LandingPage() {
                           </span>
                         </div>
                         <div className="bg-brand-blue rounded-xl p-3 text-white">
-                          <p className="text-[7px] font-bold opacity-75 mb-0.5">🔔 Próx. vencimiento</p>
+                          <p className="text-[7px] font-bold opacity-75 mb-0.5">📅 Próx. vencimiento</p>
                           <p className="text-[9px] font-extrabold">Modelo 303 · 20 Jul</p>
                         </div>
                         <div className="flex gap-1.5">
@@ -490,8 +490,8 @@ export default function LandingPage() {
                             <p className="text-[6px] text-brand-muted">este mes</p>
                           </div>
                           <div className="flex-1 bg-emerald-50 rounded-xl p-2 border border-emerald-100 text-center">
-                            <p className="text-[7px] font-bold text-emerald-700">0 alertas</p>
-                            <p className="text-[6px] text-emerald-600">pendientes</p>
+                            <p className="text-[7px] font-bold text-emerald-700">Calendario</p>
+                            <p className="text-[6px] text-emerald-600">fiscal</p>
                           </div>
                         </div>
                       </div>

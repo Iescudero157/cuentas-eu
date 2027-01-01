@@ -268,7 +268,7 @@ function RegistroPageOriginal() {
               "Categorización IA de gastos",
               "Estimación IVA + IRPF en tiempo real",
               "Facturas legales con numeración",
-              "Alertas de fechas fiscales",
+              "Plazos fiscales en pantalla",
             ].map((item) => (
               <div key={item} className="flex items-center gap-3 bg-white/10 backdrop-blur-sm rounded-lg p-3">
                 <div className="w-6 h-6 rounded-full bg-white/20 flex items-center justify-center shrink-0">

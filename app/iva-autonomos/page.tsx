@@ -38,7 +38,7 @@ const pasos = [
 const features = [
   "IVA repercutido y soportado calculados a partir de tus facturas y gastos",
   "Estimación del modelo 303 de cada trimestre, con borrador imprimible",
-  "Alertas antes de cada plazo: enero, abril, julio, octubre",
+  "Plazos fiscales en pantalla: enero, abril, julio y octubre",
   "Facturas y gastos con IVA del 21 %, 10 %, 4 % o 0 %",
   "Resumen por trimestres del año en curso",
   "Escaneo OCR de facturas y tickets de gastos",

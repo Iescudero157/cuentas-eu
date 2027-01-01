@@ -33,7 +33,7 @@ const incluye = [
   "Estimación del IRPF trimestral — Modelo 130",
   "Categorización automática de gastos con IA",
   "Escaneo OCR de facturas y tickets",
-  "Alertas de vencimientos fiscales",
+  "Plazos fiscales en pantalla",
   "Importación de movimientos bancarios por CSV",
   "Envío de facturas por email",
 ];
@@ -49,7 +49,7 @@ const faqs = [
   },
   {
     q: "¿Qué incluye el plan gratuito comparado con el de pago?",
-    a: "El plan gratuito incluye hasta 5 facturas al mes, categorización manual de gastos y el dashboard financiero básico. El plan Autónomo (€9,99/mes) desbloquea facturas ilimitadas, la categorización automática con IA, la estimación del IVA y del IRPF en tiempo real, el OCR de facturas y las alertas fiscales.",
+    a: "El plan gratuito incluye hasta 5 facturas al mes, categorización manual de gastos y el dashboard financiero básico. El plan Autónomo (€9,99/mes) desbloquea facturas ilimitadas, la categorización automática con IA, la estimación del IVA y del IRPF en tiempo real, el OCR de facturas y los plazos fiscales en pantalla.",
   },
 ];
 

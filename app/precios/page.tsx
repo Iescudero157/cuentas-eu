@@ -29,7 +29,7 @@ const plans = [
     unavailable: [
       "IA categorización automática",
       "Estimación IRPF e IVA en tiempo real",
-      "Alertas fiscales automáticas",
+      "Plazos fiscales en pantalla",
       "Escaneo OCR de facturas",
     ],
     cta: "Empezar gratis",
@@ -48,7 +48,7 @@ const plans = [
       "Facturación VERI*FACTU: QR y envío a la AEAT (se activa a petición)",
       "🤖 IA categorización automática",
       "📊 Estimación IRPF e IVA en tiempo real",
-      "⚠️ Alertas fiscales (303, 130, 100)",
+      "📅 Plazos fiscales en pantalla (303, 130, 100)",
       "🔍 Escaneo OCR de facturas y tickets",
       "📥 Importación CSV desde tu banco",
       "📧 Envío de facturas por email",

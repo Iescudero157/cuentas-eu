@@ -1,6 +1,6 @@
 "use client";
 
-import { User, Building2, CreditCard, Bell, Shield, Loader2, ExternalLink, Star } from "lucide-react";
+import { User, Building2, CreditCard, Shield, Loader2, ExternalLink, Star } from "lucide-react";
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useAuth } from "@/lib/hooks/useAuth";
@@ -448,35 +448,6 @@ export default function AjustesPage() {
 
           {/* Conexiones con IA (MCP / API v1, 27-nov-2026) */}
           <ConexionesIaCard />
-
-          {/* Notifications */}
-          <div className="bg-white rounded-xl p-6 border border-brand-border/50 shadow-sm">
-            <div className="flex items-center gap-2 mb-4">
-              <Bell className="w-5 h-5 text-brand-blue" />
-              <h3 className="font-semibold text-brand-text">Notificaciones email</h3>
-            </div>
-            <div className="space-y-4">
-              {[
-                { key: "notifFiscales" as const, label: "Alertas fiscales", desc: "Fechas de presentación de modelos" },
-                { key: "notifFacturas" as const, label: "Facturas pendientes", desc: "Recordatorios de cobro" },
-                { key: "notifResumen" as const, label: "Resumen semanal", desc: "Informe de ingresos y gastos" },
-              ].map((n) => (
-                <label key={n.key} className="flex items-center justify-between cursor-pointer">
-                  <div>
-                    <p className="text-sm font-medium text-brand-text">{n.label}</p>
-                    <p className="text-xs text-brand-muted">{n.desc}</p>
-                  </div>
-                  <input
-                    type="checkbox"
-                    checked={data[n.key]}
-                    onChange={(e) => setData({ ...data, [n.key]: e.target.checked })}
-                    className="w-5 h-5 rounded accent-brand-blue"
-                  />
-                </label>
-              ))}
-            </div>
-          </div>
-
         </div>
       </form>
     </div>

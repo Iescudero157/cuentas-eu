@@ -70,7 +70,7 @@ export default function HerramientasIndexPage() {
         <h2 className="text-xl font-bold mb-3">¿Necesitas algo más que una calculadora?</h2>
         <p className="text-white/80 text-sm mb-5 max-w-md mx-auto">
           KUENTAS.EU hace todo esto de forma automática: calcula el IVA de cada factura, estima el
-          IRPF en tiempo real y te avisa antes de cada plazo fiscal.
+          IRPF en tiempo real y te enseña en pantalla los próximos plazos fiscales.
         </p>
         <Link
           href="/dashboard"

@@ -52,7 +52,7 @@ const modelos = [
 const features = [
   "Estimación del modelo 130 con tus ingresos y gastos",
   "Estimación del modelo 303 con el IVA de tus facturas y gastos",
-  "Alertas de vencimiento antes de cada plazo trimestral",
+  "Plazos fiscales en pantalla, con los días que quedan",
   "Resumen por trimestres del año en curso",
   "Borrador imprimible para revisar las cifras antes de presentar",
   "Compatible con estimación directa simplificada",
@@ -97,7 +97,7 @@ export default function DeclaracionesHaciendaPage() {
         </h1>
         <p className="text-lg text-brand-muted max-w-xl mx-auto mb-8">
           Kuentas estima tu pago fraccionado de IRPF y tu IVA trimestral con tus facturas y gastos,
-          y te avisa de los plazos. Tú revisas las cifras y presentas los modelos en la Sede Electrónica de la AEAT.
+          y te muestra los plazos en pantalla. Tú revisas las cifras y presentas los modelos en la Sede Electrónica de la AEAT.
         </p>
         <Link
           href="/registro"
