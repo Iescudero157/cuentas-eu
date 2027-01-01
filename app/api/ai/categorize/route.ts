@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { MAX_DESCRIPCION_IA, MAX_IA_POR_HORA, respuestaPorPalabras } from "@/lib/ai/reglas-categoria";
+import { categoriaConIA } from "@/lib/ai/categoria";
+import { lineaRegistroIA } from "@/lib/ai/openai";
+import { MAX_IA_POR_HORA, respuestaPorPalabras } from "@/lib/ai/reglas-categoria";
 import { limitarTasa } from "@/lib/verifactu/seguridad-http";
 
 export async function POST(request: Request) {
@@ -22,43 +24,13 @@ export async function POST(request: Request) {
   // La IA de categorías está en todos los planes (también Gratis): por encima del tope no hay error, contesta la lista.
   if (openaiKey && limitarTasa(`ia-categoria:${user.id}`, MAX_IA_POR_HORA, 60 * 60 * 1000).permitido) {
     try {
-      const resp = await fetch("https://api.openai.com/v1/chat/completions", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${openaiKey}`,
-        },
-        body: JSON.stringify({
-          model: "gpt-4o-mini",
-          temperature: 0,
-          messages: [
-            {
-              role: "system",
-              content: `Eres un asistente contable para autonomos espanoles.
-Clasifica el gasto en una de estas categorias: software, hardware, coworking, transporte, comida, marketing, telefono, formacion, seguros, material, servicios, otros.
-Responde SOLO con JSON valido: {"category": "...", "confidence": 0.95, "deductible": true, "reason": "..."}
-El campo deductible indica si es deducible como gasto de empresa en Espana.`
-            },
-            {
-              role: "user",
-              content: `Descripcion: "${description.slice(0, MAX_DESCRIPCION_IA)}". Importe: ${typeof amount === "number" ? amount : "?"} EUR.`
-            }
-          ],
-          max_tokens: 150,
-        }),
-      });
-
-      if (resp.ok) {
-        const data = await resp.json();
-        const content = data.choices?.[0]?.message?.content;
-        if (content) {
-          const result = JSON.parse(content);
-          return NextResponse.json(result);
-        }
-      }
-    } catch {
-      // Fall through to rule-based
+      return NextResponse.json(await categoriaConIA(openaiKey, description, amount));
+    } catch (err) {
+      // Contesta la lista de palabras, pero queda escrito: si no, nadie se entera de que la IA ha dejado de ir.
+      console.error(lineaRegistroIA("categoría, contesta la lista de palabras", err));
     }
+  } else if (!openaiKey) {
+    console.error("[IA] categoría, contesta la lista de palabras: falta OPENAI_API_KEY");
   }
 
   // Sin IA (sin clave, con un fallo o pasado el tope): la lista de palabras clave

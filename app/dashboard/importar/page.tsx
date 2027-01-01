@@ -23,6 +23,7 @@ import { formatCurrency } from "@/lib/utils";
 import { desgloseTicket, separarIva, TIPO_IVA_POR_DEFECTO } from "@/lib/invoices/desglose-importado";
 import { leerArchivoCsv, parseCSV, type ParsedRow } from "@/lib/invoices/extracto-csv";
 import { fechaHoyEspana } from "@/lib/invoices/numeracion";
+import { AVISO_IA_CAIDA } from "@/lib/ai/ticket";
 
 // ─── OCR result type ──────────────────────────────────────────────────────────
 
@@ -40,6 +41,22 @@ interface OcrResult {
   confidence: number;
   notes: string | null;
 }
+
+/** Formulario en blanco: cuando la IA no puede leer el documento, los datos se escriben a mano. */
+const TICKET_EN_BLANCO: OcrResult = {
+  date: null,
+  vendor: null,
+  description: null,
+  subtotal: null,
+  iva_rate: null,
+  iva_amount: null,
+  total: null,
+  type: "gasto",
+  category: null,
+  deductible: true,
+  confidence: 0,
+  notes: null,
+};
 
 const CATEGORY_LABELS: Record<string, string> = {
   software: "Software",
@@ -89,6 +106,7 @@ function ImportarContent() {
   const [scanError, setScanError] = useState<string | null>(null);
   const [ocrResult, setOcrResult] = useState<OcrResult | null>(null);
   const [editableOcr, setEditableOcr] = useState<Partial<OcrResult>>({});
+  const [aMano, setAMano] = useState(false);
   const [savingOcr, setSavingOcr] = useState(false);
   const [saveOcrResult, setSaveOcrResult] = useState<"ok" | "error" | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -166,6 +184,7 @@ function ImportarContent() {
     setScanError(null);
     setOcrResult(null);
     setEditableOcr({});
+    setAMano(false);
     setSaveOcrResult(null);
     setImageFile(file);
     const pdf = file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
@@ -188,25 +207,40 @@ function ImportarContent() {
       const fd = new FormData();
       fd.append("image", imageFile);
       const res = await fetch("/api/scan", { method: "POST", body: fd });
-      const data = await res.json();
+      // Si la función se corta o no hay conexión, lo que llega no es JSON
+      const data = await res.json().catch(() => null);
 
-      if (!res.ok) throw new Error(data.error || "Error en el análisis");
+      if (res.ok && data?.extracted) {
+        const result: OcrResult = data.extracted;
+        setOcrResult(result);
+        setEditableOcr({ ...result });
+        setAMano(false);
+        return;
+      }
 
-      const result: OcrResult = data.extracted;
-      setOcrResult(result);
-      setEditableOcr({ ...result });
-    } catch (err) {
-      setScanError(
-        err instanceof Error ? err.message : "Error desconocido al analizar"
-      );
+      setScanError(data?.message || data?.error || AVISO_IA_CAIDA);
+      // Sin sesión o sin plan no se abre el formulario; en lo demás, se escribe a mano con la foto delante
+      if (res.status !== 401 && res.status !== 402) escribirAMano();
+    } catch {
+      setScanError(AVISO_IA_CAIDA);
+      escribirAMano();
     } finally {
       setScanning(false);
     }
   }
 
+  /** Abre el formulario en blanco. Si ya estaba abierto (segundo intento fallido), respeta lo escrito. */
+  function escribirAMano() {
+    if (aMano) return;
+    setOcrResult(TICKET_EN_BLANCO);
+    setEditableOcr({ ...TICKET_EN_BLANCO });
+    setAMano(true);
+  }
+
   async function handleSaveOcr() {
     if (!editableOcr) return;
     setSavingOcr(true);
+    setScanError(null);
     setSaveOcrResult(null);
 
     try {
@@ -230,7 +264,7 @@ function ImportarContent() {
           date: editableOcr.date || fechaHoyEspana(),
           source: "efectivo",
           category: editableOcr.category || null,
-          ai_categorized: true,
+          ai_categorized: !aMano,
         }),
       });
 
@@ -254,6 +288,7 @@ function ImportarContent() {
     setIsPdf(false);
     setOcrResult(null);
     setEditableOcr({});
+    setAMano(false);
     setScanError(null);
     setSaveOcrResult(null);
   }
@@ -610,7 +645,7 @@ function ImportarContent() {
                     className="w-full rounded-xl border border-brand-border shadow-sm object-contain max-h-80 bg-brand-gray"
                   />
                 )}
-                {!ocrResult && (
+                {(!ocrResult || (aMano && saveOcrResult !== "ok")) && (
                   <button
                     onClick={handleScan}
                     disabled={scanning}
@@ -619,7 +654,7 @@ function ImportarContent() {
                     {scanning ? (
                       <><Loader2 className="w-5 h-5 animate-spin" /> Analizando con IA...</>
                     ) : (
-                      <><Sparkles className="w-5 h-5" /> Analizar con IA</>
+                      <><Sparkles className="w-5 h-5" /> {aMano ? "Volver a intentarlo con la IA" : "Analizar con IA"}</>
                     )}
                   </button>
                 )}
@@ -631,7 +666,9 @@ function ImportarContent() {
                   <div className="bg-brand-danger/10 border border-brand-danger/20 rounded-xl p-4 flex items-start gap-3">
                     <AlertTriangle className="w-5 h-5 text-brand-danger shrink-0 mt-0.5" />
                     <div>
-                      <p className="text-sm font-semibold text-brand-danger">Error en el análisis</p>
+                      <p className="text-sm font-semibold text-brand-danger">
+                        {saveOcrResult === "error" ? "No se ha guardado" : "Documento sin leer"}
+                      </p>
                       <p className="text-xs text-brand-danger/80 mt-1">{scanError}</p>
                     </div>
                   </div>
@@ -650,9 +687,9 @@ function ImportarContent() {
                     <div className="flex items-center justify-between">
                       <p className="text-sm font-semibold text-brand-text flex items-center gap-2">
                         <Edit3 className="w-4 h-4 text-brand-blue" />
-                        Datos extraídos — revisa y corrige si hace falta
+                        {aMano ? "Escribe los datos del documento" : "Datos extraídos — revisa y corrige si hace falta"}
                       </p>
-                      <span className={`text-xs font-medium px-2 py-0.5 rounded-full shrink-0 ml-2 ${
+                      {!aMano && <span className={`text-xs font-medium px-2 py-0.5 rounded-full shrink-0 ml-2 ${
                         ocrResult.confidence >= 0.85
                           ? "bg-brand-success/10 text-brand-success"
                           : ocrResult.confidence >= 0.6
@@ -660,7 +697,7 @@ function ImportarContent() {
                           : "bg-brand-danger/10 text-brand-danger"
                       }`}>
                         {Math.round(ocrResult.confidence * 100)}% confianza
-                      </span>
+                      </span>}
                     </div>
 
                     <div className="bg-white rounded-xl border border-brand-border shadow-sm divide-y divide-brand-border/50 text-sm">
@@ -753,8 +790,8 @@ function ImportarContent() {
                           ))}
                         </select>
                       </div>
-                      {/* Deductible */}
-                      <div className="flex items-center px-4 py-3 gap-4">
+                      {/* Deductible: lo propone la IA; a mano no hay propuesta que enseñar */}
+                      {!aMano && <div className="flex items-center px-4 py-3 gap-4">
                         <span className="text-xs text-brand-muted w-24 shrink-0">Deducible</span>
                         <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${
                           editableOcr.deductible
@@ -763,7 +800,7 @@ function ImportarContent() {
                         }`}>
                           {editableOcr.deductible ? "Sí, deducible" : "No deducible"}
                         </span>
-                      </div>
+                      </div>}
                     </div>
 
                     {scanType === "gasto" && editableOcr.deductible === false && (
@@ -796,11 +833,15 @@ function ImportarContent() {
                       </div>
                     )}
 
+                    {saveOcrResult !== "ok" && desgloseOcr.base === 0 && (
+                      <p className="text-xs text-brand-muted">Escribe el total para poder guardar.</p>
+                    )}
+
                     <div className="flex gap-3">
                       {saveOcrResult !== "ok" && (
                         <button
                           onClick={handleSaveOcr}
-                          disabled={savingOcr}
+                          disabled={savingOcr || desgloseOcr.base === 0}
                           className="flex-1 bg-brand-blue text-white font-semibold py-2.5 rounded-xl hover:opacity-90 transition disabled:opacity-60 flex items-center justify-center gap-2 text-sm"
                         >
                           {savingOcr ? (
