@@ -1,6 +1,7 @@
 // API v1 · GET /api/v1/clientes (kuentas:leer) y POST /api/v1/clientes (kuentas:borradores).
 import { NextResponse } from 'next/server'
 import { errorApi, leerJson, rutaApi } from '@/lib/api-v1/contexto'
+import { NIF_CLIENTE_NO_VALIDO } from '@/lib/clientes'
 import { normalizarNif, situacionNifCliente } from '@/lib/verifactu/factura-fiscal'
 
 export const dynamic = 'force-dynamic'
@@ -23,7 +24,7 @@ export const POST = rutaApi('/clientes', 'kuentas:borradores', async ({ svc, use
   if (nombre.length < 2) return errorApi(422, 'nombre', 'Falta el nombre del cliente')
   const nif = typeof b.nif === 'string' ? b.nif : ''
   const sit = situacionNifCliente(nif)
-  if (sit === 'invalido') return errorApi(422, 'nif', 'Ese NIF no es un NIF español válido. Kuentas todavía no admite documentos extranjeros.')
+  if (sit === 'invalido') return errorApi(422, 'nif', NIF_CLIENTE_NO_VALIDO)
   const email = typeof b.email === 'string' && b.email.trim() ? b.email.trim().slice(0, 160) : null
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return errorApi(422, 'email', 'El correo no es válido')
   const { data, error } = await svc

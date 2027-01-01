@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Users, Plus, Pencil, Trash2, Search, X, Loader2, Building2 } from "lucide-react";
+import { nifAntiguoSinCorregir, type ErrorCliente } from "@/lib/clientes";
 import { useClients, type Client } from "@/lib/hooks/useClients";
 
 interface ClientFormData {
@@ -22,6 +23,12 @@ export default function ClientesPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<ClientFormData>(emptyForm);
   const [saving, setSaving] = useState(false);
+  // Por qué no se ha guardado; la ventana sigue abierta con lo escrito.
+  const [fallo, setFallo] = useState<ErrorCliente | null>(null);
+  // NIF con el que se abrió la ficha: uno antiguo que no vale solo avisa mientras no se toque.
+  const [nifGuardado, setNifGuardado] = useState<string | null>(null);
+  const falloNif = fallo?.campo === "nif" ? fallo.error : null;
+  const avisoNif = !falloNif && nifAntiguoSinCorregir(form.nif, nifGuardado);
 
   const filtered = clients.filter((c) =>
     `${c.name} ${c.nif} ${c.email}`.toLowerCase().includes(search.toLowerCase())
@@ -30,6 +37,8 @@ export default function ClientesPage() {
   function openNew() {
     setForm(emptyForm);
     setEditingId(null);
+    setNifGuardado(null);
+    setFallo(null);
     setShowModal(true);
   }
 
@@ -43,21 +52,21 @@ export default function ClientesPage() {
       notes: client.notes || "",
     });
     setEditingId(client.id);
+    setNifGuardado(client.nif || "");
+    setFallo(null);
     setShowModal(true);
   }
 
   async function handleSave() {
     if (!form.name.trim()) return;
     setSaving(true);
+    setFallo(null);
 
-    if (editingId) {
-      await updateClient(editingId, form);
-    } else {
-      await addClient(form);
-    }
+    const r = editingId ? await updateClient(editingId, form) : await addClient(form);
 
     setSaving(false);
-    setShowModal(false);
+    if (r.ok) setShowModal(false);
+    else setFallo(r);
   }
 
   async function handleDelete(id: string) {
@@ -205,13 +214,21 @@ export default function ClientesPage() {
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-sm font-medium text-brand-text mb-1">NIF/CIF</label>
+                  <label htmlFor="cliente-nif" className="block text-sm font-medium text-brand-text mb-1">NIF/CIF</label>
                   <input
+                    id="cliente-nif"
                     type="text"
                     value={form.nif}
-                    onChange={(e) => setForm({ ...form, nif: e.target.value })}
+                    onChange={(e) => {
+                      setForm({ ...form, nif: e.target.value });
+                      if (falloNif) setFallo(null);
+                    }}
                     placeholder="B12345678"
-                    className="w-full px-3 py-2 border border-brand-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue/20"
+                    aria-invalid={!!falloNif || avisoNif}
+                    aria-describedby={falloNif || avisoNif ? "cliente-nif-aviso" : undefined}
+                    className={`w-full px-3 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue/20 ${
+                      falloNif ? "border-brand-danger" : "border-brand-border"
+                    }`}
                   />
                 </div>
                 <div>
@@ -224,6 +241,16 @@ export default function ClientesPage() {
                     className="w-full px-3 py-2 border border-brand-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue/20"
                   />
                 </div>
+                {(falloNif || avisoNif) && (
+                  <p
+                    id="cliente-nif-aviso"
+                    role={falloNif ? "alert" : undefined}
+                    className={`col-span-2 -mt-1 text-xs leading-relaxed ${falloNif ? "text-brand-danger" : "text-amber-700"}`}
+                  >
+                    {falloNif ??
+                      "El NIF guardado no es un NIF español válido. Puedes cambiar los demás datos, pero corrígelo antes de hacerle una factura."}
+                  </p>
+                )}
               </div>
               <div>
                 <label className="block text-sm font-medium text-brand-text mb-1">Email</label>
@@ -256,6 +283,10 @@ export default function ClientesPage() {
                 />
               </div>
             </div>
+
+            {fallo && !falloNif && (
+              <p role="alert" className="mt-4 text-sm text-brand-danger">{fallo.error}</p>
+            )}
 
             <div className="flex gap-3 mt-6">
               <button

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { crearCliente } from "@/lib/clientes";
 import { createClient } from "@/lib/supabase/server";
 
 export async function GET() {
@@ -30,30 +31,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "No autorizado" }, { status: 401 });
   }
 
-  const body = await request.json();
-  const { name, nif, email, address, phone, notes } = body;
-
-  if (!name) {
-    return NextResponse.json({ error: "El nombre es obligatorio" }, { status: 400 });
-  }
-
-  const { data, error } = await supabase
-    .from("clients")
-    .insert({
-      user_id: user.id,
-      name,
-      nif: nif ?? "",
-      email: email ?? "",
-      address: address ?? "",
-      phone: phone ?? "",
-      notes: notes ?? "",
-    })
-    .select()
-    .single();
-
-  if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
-  }
-
-  return NextResponse.json({ client: data }, { status: 201 });
+  const { estado, cuerpo } = await crearCliente(supabase, user.id, await request.json().catch(() => null));
+  return NextResponse.json(cuerpo, { status: estado });
 }

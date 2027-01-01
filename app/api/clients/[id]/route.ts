@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { actualizarCliente } from "@/lib/clientes";
 import { createClient } from "@/lib/supabase/server";
 
 export async function PUT(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -10,21 +11,8 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
   }
 
   const { id } = await params;
-  const body = await request.json();
-
-  const { data, error } = await supabase
-    .from("clients")
-    .update(body)
-    .eq("id", id)
-    .eq("user_id", user.id)
-    .select()
-    .single();
-
-  if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
-  }
-
-  return NextResponse.json({ client: data });
+  const { estado, cuerpo } = await actualizarCliente(supabase, user.id, id, await request.json().catch(() => null));
+  return NextResponse.json(cuerpo, { status: estado });
 }
 
 export async function DELETE(_request: Request, { params }: { params: Promise<{ id: string }> }) {

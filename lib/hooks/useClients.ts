@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { prepararAltaCliente, prepararCambiosCliente, type ErrorCliente } from "@/lib/clientes";
 import { useAuth } from "./useAuth";
 
 export interface Client {
@@ -22,12 +23,25 @@ const DEMO_CLIENTS: Client[] = [
   { id: "c5", name: "Banco Digital S.A.", nif: "A99999999", email: "tech@bancodigital.com", address: "Plaza de Colón 1, 28001 Madrid", phone: "919999999", notes: "Consultoría UX" },
 ];
 
+/** Guardado, o por qué no: el mensaje y, si es de un campo concreto, cuál. */
+export type ResultadoCliente = { ok: true } | ErrorCliente;
+
+const SIN_CONEXION = "No se ha podido guardar el cliente. Comprueba la conexión e inténtalo de nuevo.";
+
+async function resultado(res: Response): Promise<ResultadoCliente> {
+  if (res.ok) return { ok: true };
+  const d = await res.json().catch(() => null);
+  // Los 400 y 422 los escribe Kuentas para el usuario; lo demás es un fallo interno.
+  const nuestro = (res.status === 400 || res.status === 422 || res.status === 404) && d?.error;
+  return { ok: false, campo: d?.campo, error: nuestro ? d.error : "No se ha podido guardar el cliente. Inténtalo de nuevo." };
+}
+
 interface UseClientsReturn {
   clients: Client[];
   loading: boolean;
   error: string | null;
-  addClient: (client: Omit<Client, "id">) => Promise<boolean>;
-  updateClient: (id: string, client: Partial<Client>) => Promise<boolean>;
+  addClient: (client: Omit<Client, "id">) => Promise<ResultadoCliente>;
+  updateClient: (id: string, client: Partial<Client>) => Promise<ResultadoCliente>;
   deleteClient: (id: string) => Promise<boolean>;
   refresh: () => Promise<void>;
 }
@@ -67,11 +81,12 @@ export function useClients(): UseClientsReturn {
     fetchClients();
   }, [fetchClients]);
 
-  const addClient = useCallback(async (client: Omit<Client, "id">): Promise<boolean> => {
+  const addClient = useCallback(async (client: Omit<Client, "id">): Promise<ResultadoCliente> => {
     if (isDemo || !user) {
-      const newClient: Client = { ...client, id: `demo-${Date.now()}` };
-      setClients((prev) => [newClient, ...prev]);
-      return true;
+      const r = prepararAltaCliente(client);
+      if (!r.ok) return r;
+      setClients((prev) => [{ ...r.datos, id: `demo-${Date.now()}` }, ...prev]);
+      return { ok: true };
     }
 
     try {
@@ -80,19 +95,20 @@ export function useClients(): UseClientsReturn {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(client),
       });
-      if (!res.ok) throw new Error("Error creando cliente");
-      await fetchClients();
-      return true;
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Error");
-      return false;
+      const r = await resultado(res);
+      if (r.ok) await fetchClients();
+      return r;
+    } catch {
+      return { ok: false, error: SIN_CONEXION };
     }
   }, [user, isDemo, fetchClients]);
 
-  const updateClient = useCallback(async (id: string, updates: Partial<Client>): Promise<boolean> => {
+  const updateClient = useCallback(async (id: string, updates: Partial<Client>): Promise<ResultadoCliente> => {
     if (isDemo || !user) {
-      setClients((prev) => prev.map((c) => (c.id === id ? { ...c, ...updates } : c)));
-      return true;
+      const r = prepararCambiosCliente(updates, clients.find((c) => c.id === id)?.nif);
+      if (!r.ok) return r;
+      setClients((prev) => prev.map((c) => (c.id === id ? { ...c, ...r.datos } : c)));
+      return { ok: true };
     }
 
     try {
@@ -101,14 +117,13 @@ export function useClients(): UseClientsReturn {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(updates),
       });
-      if (!res.ok) throw new Error("Error actualizando cliente");
-      await fetchClients();
-      return true;
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Error");
-      return false;
+      const r = await resultado(res);
+      if (r.ok) await fetchClients();
+      return r;
+    } catch {
+      return { ok: false, error: SIN_CONEXION };
     }
-  }, [user, isDemo, fetchClients]);
+  }, [user, isDemo, clients, fetchClients]);
 
   const deleteClient = useCallback(async (id: string): Promise<boolean> => {
     if (isDemo || !user) {
