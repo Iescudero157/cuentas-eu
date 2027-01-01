@@ -23,7 +23,7 @@ import { formatCurrency } from "@/lib/utils";
 import { desgloseTicket, separarIva, TIPO_IVA_POR_DEFECTO } from "@/lib/invoices/desglose-importado";
 import { leerArchivoCsv, parseCSV, type ParsedRow } from "@/lib/invoices/extracto-csv";
 import { fechaHoyEspana } from "@/lib/invoices/numeracion";
-import { AVISO_IA_CAIDA, AVISO_PESA, MAX_BYTES_DOCUMENTO } from "@/lib/ai/avisos";
+import { AVISO_DEMO, AVISO_IA_CAIDA, AVISO_PESA, AVISO_SESION, AVISO_SESION_GUARDAR, MAX_BYTES_DOCUMENTO } from "@/lib/ai/avisos";
 import { prepararFoto } from "@/lib/foto";
 
 // ─── OCR result type ──────────────────────────────────────────────────────────
@@ -225,7 +225,9 @@ function ImportarContent() {
         return;
       }
 
-      setScanError(data?.message || data?.error || AVISO_IA_CAIDA);
+      // 401: sin cuenta (la demo) o con la sesión cerrada. «No autorizado» no le dice a nadie qué hacer.
+      const sinCuenta = res.status === 401 ? (isDemo ? AVISO_DEMO : AVISO_SESION) : null;
+      setScanError(sinCuenta || data?.message || data?.error || AVISO_IA_CAIDA);
       // Sin sesión o sin plan no se abre el formulario; en lo demás, se escribe a mano con la foto delante
       if (res.status !== 401 && res.status !== 402) escribirAMano();
     } catch {
@@ -278,6 +280,7 @@ function ImportarContent() {
       });
 
       if (!res.ok) {
+        if (res.status === 401) throw new Error(AVISO_SESION_GUARDAR);
         const err = await res.json();
         throw new Error(err.error || "Error guardando transacción");
       }

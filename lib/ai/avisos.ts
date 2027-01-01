@@ -13,3 +13,7 @@ export const AVISO_PDF_CLAVE = `El PDF está protegido con contraseña. ${A_MANO
 export const AVISO_TOPE = `Has pasado muchos documentos seguidos y la lectura automática descansa un rato. ${A_MANO} También puedes volver a intentarlo más tarde.`;
 export const AVISO_PESA = `El documento pesa más de 4 MB. ${A_MANO} También puedes hacerle una foto.`;
 export const AVISO_FORMATO = `No podemos leer este tipo de archivo: usa JPEG, PNG, WEBP o PDF. ${A_MANO}`;
+// Sin cuenta (la demo) o con la sesión cerrada, el servidor contesta 401 sin leer ni guardar nada.
+export const AVISO_DEMO = "En la demo no se leen documentos. Con tu cuenta, desde el plan Autónomo, la IA lee el ticket o la factura y rellena los datos.";
+export const AVISO_SESION = "Tu sesión se ha cerrado y el documento no se ha leído. Vuelve a entrar para leerlo.";
+export const AVISO_SESION_GUARDAR = "Tu sesión se ha cerrado y el documento no se ha guardado. Vuelve a entrar para guardarlo.";
