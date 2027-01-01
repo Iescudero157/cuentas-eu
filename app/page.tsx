@@ -267,7 +267,8 @@ export default function LandingPage() {
             </p>
             <div className="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4">
               <Link
-                href="/dashboard"
+                href="/dashboard?demo=1"
+                prefetch={false}
                 className="bg-brand-blue text-white font-semibold px-8 py-3.5 rounded-xl text-lg hover:opacity-90 transition flex items-center gap-2 shadow-lg focus:outline-none focus:ring-2 focus:ring-brand-blue focus:ring-offset-2"
               >
                 Probar demo gratis <ArrowRight className="w-5 h-5" />
@@ -678,7 +679,8 @@ export default function LandingPage() {
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
               <Link
-                href="/dashboard"
+                href="/dashboard?demo=1"
+                prefetch={false}
                 className="inline-flex items-center gap-2 bg-white text-brand-blue font-bold px-8 py-4 rounded-xl text-lg hover:bg-white/90 transition shadow-lg focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-brand-blue"
               >
                 Probar demo ahora <ArrowRight className="w-5 h-5" />
@@ -713,7 +715,7 @@ export default function LandingPage() {
               <ul className="space-y-2 text-sm">
                 <li><a href="#features" className="hover:text-white transition">Funcionalidades</a></li>
                 <li><a href="#pricing" className="hover:text-white transition">Precios</a></li>
-                <li><Link href="/dashboard" className="hover:text-white transition">Demo gratis</Link></li>
+                <li><Link href="/dashboard?demo=1" prefetch={false} className="hover:text-white transition">Demo gratis</Link></li>
                 <li>
                   <a
                     href="https://play.google.com/store/apps/details?id=eu.kuentas.app"

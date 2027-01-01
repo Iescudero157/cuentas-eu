@@ -126,6 +126,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setSession(newSession);
         setUser(newSession?.user ?? null);
         if (!newSession?.user) setProfile(null);
+        else document.cookie = "kuentas_demo=; path=/; max-age=0"; // con cuenta ya no es un visitante de la demo
       },
       fetchProfile
     );

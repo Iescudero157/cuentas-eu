@@ -55,6 +55,12 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
+  // Quien abre la demo con un enlace (?demo=1) puede moverse por todo el panel, como con «Probar sin registro»: sin la
+  // cookie, el primer clic en el menú acababa en la pantalla de entrar.
+  if (pathname.startsWith("/dashboard") && !user && request.nextUrl.searchParams.get("demo") === "1") {
+    supabaseResponse.cookies.set("kuentas_demo", "1", { path: "/", maxAge: 86400, sameSite: "lax" });
+  }
+
   // Redirect authenticated users away from auth pages
   const isAuthRoute = pathname === "/login" || pathname.startsWith("/registro");
   if (isAuthRoute && user) {

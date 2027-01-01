@@ -24,6 +24,16 @@ export interface ClienteSesion {
   };
 }
 
+/** ¿Se está viendo la demo? La abre el visitante: con el botón (cookie) o con un enlace (?demo=1). */
+export function esDemoAbierta(cookies: string, busqueda: string): boolean {
+  return /(?:^|;\s*)kuentas_demo=1(?:;|$)/.test(cookies) || new URLSearchParams(busqueda).get("demo") === "1";
+}
+
+/** A dónde se va tras entrar: solo a una página de la aplicación, nunca a otra web que venga en el enlace. */
+export function destinoTrasEntrar(redirect: string | null): string {
+  return redirect && /^\/(?![/\\])/.test(redirect) ? redirect : "/dashboard";
+}
+
 /**
  * Escucha los cambios de sesión sin llamar a Supabase dentro del aviso.
  * - alCambiar recibe la sesión nueva en el momento: solo para estado local (nada de await ni de llamadas a Supabase).

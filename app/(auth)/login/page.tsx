@@ -6,11 +6,12 @@ import { useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Mail, Lock, ArrowRight, AlertCircle, Info, Loader2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { destinoTrasEntrar } from "@/lib/auth/sesion-navegador";
 
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const redirect = searchParams.get("redirect") || "/dashboard";
+  const redirect = destinoTrasEntrar(searchParams.get("redirect"));
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [errors, setErrors] = useState<{ email?: string; password?: string; general?: string }>({});

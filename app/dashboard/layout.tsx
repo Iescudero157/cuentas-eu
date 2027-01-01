@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { AuthProvider, useAuth } from "@/lib/hooks/useAuth";
+import { esDemoAbierta } from "@/lib/auth/sesion-navegador";
 import AvisoCambioResponsable from "@/components/AvisoCambioResponsable";
 import AvisoPoliticaPrivacidad from "@/components/AvisoPoliticaPrivacidad";
 
@@ -65,6 +66,24 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
           <p className="text-sm text-brand-muted">Cargando...</p>
         </div>
       </div>
+    );
+  }
+
+  // Sin sesión y sin haber abierto la demo: se ha cerrado o no se ha podido leer. No se enseñan datos de ejemplo como suyos.
+  if (isDemo && !esDemoAbierta(document.cookie, window.location.search)) {
+    return (
+      <main className="flex h-screen items-center justify-center bg-brand-gray px-4">
+        <div className="max-w-sm text-center bg-white border border-brand-border rounded-2xl shadow-sm p-8">
+          <h1 className="text-xl font-bold text-brand-text">Tu sesión no está abierta</h1>
+          <p className="mt-2 mb-6 text-sm text-brand-muted">Vuelve a entrar para ver tus facturas, tus gastos y tus clientes: lo que guardaste sigue ahí.</p>
+          <a
+            href={`/login?redirect=${encodeURIComponent(pathname)}`}
+            className="inline-block bg-brand-blue text-white font-semibold px-6 py-2.5 rounded-lg hover:opacity-90 transition"
+          >
+            Entrar
+          </a>
+        </div>
+      </main>
     );
   }
 
