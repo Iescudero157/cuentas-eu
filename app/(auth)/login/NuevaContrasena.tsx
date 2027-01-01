@@ -44,8 +44,8 @@ export function EnlacePedido({ email }: { email: string }) {
     <div role="status" className="mb-4 p-3 bg-brand-blue/10 border border-brand-blue/20 rounded-lg flex items-start gap-2">
       <MailCheck className="w-4 h-4 text-brand-blue shrink-0 mt-0.5" />
       <p className="text-sm text-brand-text wrap-anywhere min-w-0">
-        Si hay una cuenta con {email}, te llegará un correo con un enlace para poner una contraseña nueva. Ábrelo en
-        este mismo navegador.
+        Si hay una cuenta con {email}, te llegará un correo con un enlace para poner una contraseña nueva. Ábrelo pronto,
+        porque dura pocos minutos, y en este mismo navegador.
       </p>
     </div>
   );
