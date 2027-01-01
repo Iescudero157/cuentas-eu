@@ -35,17 +35,23 @@ export function desgloseTicket(actual: ImportesTicket, leido: ImportesTicket): D
   const tipo = actual.iva_rate ?? null;
   const total = actual.total ?? 0;
   const base = actual.subtotal ?? 0;
+  const cuota = actual.iva_amount ?? null;
+  // Elegir el tipo que faltaba no es corregir el documento: su base y su cuota siguen valiendo.
   const corregido =
-    (actual.total ?? null) !== (leido.total ?? null) || (actual.iva_rate ?? null) !== (leido.iva_rate ?? null);
+    (actual.total ?? null) !== (leido.total ?? null) || (leido.iva_rate != null && tipo !== leido.iva_rate);
+  const cuadra = (a: number, b: number) => Math.abs(a - b) <= 0.02;
 
-  if (!corregido && base !== 0 && actual.iva_amount != null) {
-    const cuota = actual.iva_amount;
-    const cuadra = (a: number, b: number) => Math.abs(a - b) <= 0.02;
-    if (cuadra(base + cuota, total) || (tipo !== null && cuadra(cuota, (base * tipo) / 100))) {
-      return { base: redondear(base), iva: redondear(cuota) };
-    }
+  // Una cuota sin tipo puede ser de otro impuesto: solo se da por buena si es cero.
+  if (tipo === null) {
+    return !corregido && base !== 0 && cuota === 0 && cuadra(base, total) ? { base: redondear(base), iva: 0 } : null;
   }
-  if (tipo === null) return null;
+  // Sin IVA, el importe es todo lo pagado (el recibo de un seguro suma el impuesto de primas); con retención, la base.
+  if (tipo === 0) {
+    return { base: redondear(!corregido && Math.abs(base) > Math.abs(total) ? base : total || base), iva: 0 };
+  }
+  if (!corregido && base !== 0 && cuota !== null && (cuadra(base + cuota, total) || cuadra(cuota, (base * tipo) / 100))) {
+    return { base: redondear(base), iva: redondear(cuota) };
+  }
   if (total !== 0) return separarIva(total, tipo);
   return { base: redondear(base), iva: redondear((base * tipo) / 100) };
 }
