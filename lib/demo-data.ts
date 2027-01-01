@@ -19,18 +19,32 @@ const now = new Date();
 const year = now.getFullYear();
 const month = now.getMonth();
 
-function dateStr(m: number, d: number): string {
-  const y = m < 0 ? year - 1 : year;
-  const realMonth = ((m % 12) + 12) % 12;
-  return `${y}-${String(realMonth + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+/** Último día del mes con movimientos en los datos de abajo. */
+const ULTIMO_DIA = 20;
+
+/**
+ * Fecha aaaa-mm-dd del día `d` del mes `m` (0 = enero de este año; admite negativos y más de 11), más `plazo` días.
+ * Hasta el día 20, los días del mes en curso se reparten entre el 1 y hoy, en el mismo orden: la demo no enseña
+ * cobros, gastos ni facturas con fecha futura y el mes no sale vacío.
+ */
+function dateStr(m: number, d: number, plazo = 0): string {
+  const dia = m === month ? Math.min(d, Math.ceil((d * now.getDate()) / ULTIMO_DIA)) : d;
+  return new Date(Date.UTC(year, m, dia + plazo)).toISOString().slice(0, 10);
 }
 
 const relMonth = (offset: number) => month + offset;
 
+// Serie FACT-<año>, correlativa dentro del año: en enero empieza de nuevo; el resto del año sigue a la del mes anterior.
+const facturaMesAnterior = `FACT-${month === 0 ? year - 1 : year}-048`;
+const facturasAntes = month === 0 ? 0 : 48;
+const facturaDelMes = (n: number) => `FACT-${year}-${String(facturasAntes + n).padStart(3, "0")}`;
+/** Facturas que la demo ya lleva este año: la siguiente que se cree en ella sigue desde aquí. */
+export const FACTURAS_DEMO_DEL_ANO = facturasAntes + 5;
+
 export const demoTransactions: Transaction[] = [
   // --- MES ACTUAL ---
-  { id: genId(), type: "ingreso", description: "Cobro factura FACT-2026-001 — Restaurante La Tasca S.L.", amount: 2650, iva: 525, date: dateStr(relMonth(0), 3), source: "transferencia", client: "Restaurante La Tasca S.L." },
-  { id: genId(), type: "ingreso", description: "Cobro factura FACT-2026-003 — Clínica Dental Sonríe", amount: 477, iva: 94.5, date: dateStr(relMonth(0), 5), source: "stripe", client: "Clínica Dental Sonríe" },
+  { id: genId(), type: "ingreso", description: `Cobro factura ${facturaDelMes(1)} — Restaurante La Tasca S.L.`, amount: 2650, iva: 525, date: dateStr(relMonth(0), 3), source: "transferencia", client: "Restaurante La Tasca S.L." },
+  { id: genId(), type: "ingreso", description: `Cobro factura ${facturaDelMes(3)} — Clínica Dental Sonríe`, amount: 477, iva: 94.5, date: dateStr(relMonth(0), 5), source: "stripe", client: "Clínica Dental Sonríe" },
 
   { id: genId(), type: "gasto", description: "Figma Pro (anual prorrateado)", amount: 12, iva: 2.52, date: dateStr(relMonth(0), 1), source: "stripe", category: "software", aiCategorized: true },
   { id: genId(), type: "gasto", description: "GitHub Copilot", amount: 10, iva: 2.1, date: dateStr(relMonth(0), 1), source: "stripe", category: "software", aiCategorized: true },
@@ -46,7 +60,7 @@ export const demoTransactions: Transaction[] = [
   { id: genId(), type: "gasto", description: "Seguro RC profesional", amount: 45, iva: 0, date: dateStr(relMonth(0), 20), source: "banco", category: "seguros", aiCategorized: false },
 
   // --- MES -1 ---
-  { id: genId(), type: "ingreso", description: "Cobro factura FACT-2025-048 — Farmacia Online S.L.", amount: 4770, iva: 945, date: dateStr(relMonth(-1), 2), source: "transferencia", client: "Farmacia Online S.L." },
+  { id: genId(), type: "ingreso", description: `Cobro factura ${facturaMesAnterior} — Farmacia Online S.L.`, amount: 4770, iva: 945, date: dateStr(relMonth(-1), 2), source: "transferencia", client: "Farmacia Online S.L." },
   { id: genId(), type: "ingreso", description: "SEO + Web - Abogado Martínez", amount: 1500, iva: 315, date: dateStr(relMonth(-1), 8), source: "stripe", client: "Despacho Martínez & Asociados" },
   { id: genId(), type: "ingreso", description: "Mantenimiento - Clínica Dental Sonríe", amount: 450, iva: 94.5, date: dateStr(relMonth(-1), 5), source: "stripe", client: "Clínica Dental Sonríe" },
   { id: genId(), type: "ingreso", description: "Diseño UI Kit - Agencia Pixel", amount: 2200, iva: 462, date: dateStr(relMonth(-1), 20), source: "paypal", client: "Agencia Pixel" },
@@ -94,14 +108,14 @@ export const demoTransactions: Transaction[] = [
 
 export const demoInvoices: Invoice[] = [
   {
-    id: genId(), number: "FACT-2026-001", clientName: "Restaurante La Tasca S.L.", clientNif: "B12345678",
+    id: genId(), number: facturaDelMes(1), clientName: "Restaurante La Tasca S.L.", clientNif: "B12345678",
     clientAddress: "Calle Serrano 15, 28001 Madrid",
     items: [{ description: "Desarrollo sitio web responsive", quantity: 1, unitPrice: 2500, total: 2500 }],
     subtotal: 2500, iva: 525, ivaRate: 21, irpf: 375, irpfRate: 15, total: 2650,
-    date: dateStr(relMonth(0), 3), dueDate: dateStr(relMonth(0), 18), status: "cobrada",
+    date: dateStr(relMonth(0), 3), dueDate: dateStr(relMonth(0), 3, 15), status: "cobrada",
   },
   {
-    id: genId(), number: "FACT-2026-002", clientName: "Startup XYZ", clientNif: "B87654321",
+    id: genId(), number: facturaDelMes(2), clientName: "Startup XYZ", clientNif: "B87654321",
     clientAddress: "Paseo de la Castellana 200, 28046 Madrid",
     items: [
       { description: "Diseño de logotipo", quantity: 1, unitPrice: 800, total: 800 },
@@ -109,37 +123,37 @@ export const demoInvoices: Invoice[] = [
       { description: "Papelería corporativa", quantity: 1, unitPrice: 400, total: 400 },
     ],
     subtotal: 1800, iva: 378, ivaRate: 21, irpf: 270, irpfRate: 15, total: 1908,
-    date: dateStr(relMonth(0), 10), dueDate: dateStr(relMonth(0), 25), status: "pendiente",
+    date: dateStr(relMonth(0), 4), dueDate: dateStr(relMonth(0), 4, 30), status: "pendiente",
   },
   {
-    id: genId(), number: "FACT-2026-003", clientName: "Clínica Dental Sonríe", clientNif: "B11111111",
+    id: genId(), number: facturaDelMes(3), clientName: "Clínica Dental Sonríe", clientNif: "B11111111",
     clientAddress: "Calle Alcalá 75, 28009 Madrid",
     items: [{ description: "Mantenimiento web mensual", quantity: 1, unitPrice: 450, total: 450 }],
     subtotal: 450, iva: 94.5, ivaRate: 21, irpf: 67.5, irpfRate: 15, total: 477,
-    date: dateStr(relMonth(0), 5), dueDate: dateStr(relMonth(0), 20), status: "cobrada",
+    date: dateStr(relMonth(0), 5), dueDate: dateStr(relMonth(0), 5, 15), status: "cobrada",
   },
   {
-    id: genId(), number: "FACT-2026-004", clientName: "Inmobiliaria Costa", clientNif: "B22222222",
+    id: genId(), number: facturaDelMes(4), clientName: "Inmobiliaria Costa", clientNif: "B22222222",
     clientAddress: "Av. del Mediterráneo 10, 03001 Alicante",
     items: [{ description: "Landing page inmobiliaria con buscador", quantity: 1, unitPrice: 1200, total: 1200 }],
     subtotal: 1200, iva: 252, ivaRate: 21, irpf: 180, irpfRate: 15, total: 1272,
-    date: dateStr(relMonth(0), 15), dueDate: dateStr(relMonth(1), 15), status: "pendiente",
+    date: dateStr(relMonth(0), 15), dueDate: dateStr(relMonth(0), 15, 30), status: "pendiente",
   },
   {
-    id: genId(), number: "FACT-2026-005", clientName: "Banco Digital S.A.", clientNif: "A99999999",
+    id: genId(), number: facturaDelMes(5), clientName: "Banco Digital S.A.", clientNif: "A99999999",
     clientAddress: "Plaza de Colón 1, 28001 Madrid",
     items: [
       { description: "Consultoría UX (40 horas)", quantity: 40, unitPrice: 80, total: 3200 },
     ],
     subtotal: 3200, iva: 672, ivaRate: 21, irpf: 480, irpfRate: 15, total: 3392,
-    date: dateStr(relMonth(0), 18), dueDate: dateStr(relMonth(1), 18), status: "pendiente",
+    date: dateStr(relMonth(0), 18), dueDate: dateStr(relMonth(0), 18, 30), status: "pendiente",
   },
   {
-    id: genId(), number: "FACT-2025-048", clientName: "Farmacia Online S.L.", clientNif: "B33333333",
+    id: genId(), number: facturaMesAnterior, clientName: "Farmacia Online S.L.", clientNif: "B33333333",
     clientAddress: "Calle Mayor 8, 28012 Madrid",
     items: [{ description: "Desarrollo app móvil farmacia", quantity: 1, unitPrice: 4500, total: 4500 }],
     subtotal: 4500, iva: 945, ivaRate: 21, irpf: 675, irpfRate: 15, total: 4770,
-    date: dateStr(relMonth(-1), 2), dueDate: dateStr(relMonth(-1), 17), status: "cobrada",
+    date: dateStr(relMonth(-1), 2), dueDate: dateStr(relMonth(-1), 2, 15), status: "cobrada",
   },
 ];
 

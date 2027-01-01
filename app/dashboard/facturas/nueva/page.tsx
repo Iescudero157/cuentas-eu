@@ -25,6 +25,7 @@ import {
 import { fechaHoyEspana } from "@/lib/invoices/numeracion";
 import { retencionPorDefecto } from "@/lib/invoices/retencion-perfil";
 import { calcularImportes } from "@/lib/invoices/importes";
+import { FACTURAS_DEMO_DEL_ANO } from "@/lib/demo-data";
 
 const InvoicePDFButton = dynamic(() => import("@/components/InvoicePDF"), { ssr: false });
 
@@ -258,7 +259,7 @@ export default function NuevaFacturaPage() {
   const totalConIva = Math.round((subtotal + iva) * 100) / 100;
 
   const existingInvoices = loadData<Invoice[]>("kuentas_facturas", []);
-  const nextSeq = existingInvoices.length + 6;
+  const nextSeq = existingInvoices.length + 1 + (isDemo ? FACTURAS_DEMO_DEL_ANO : 5);
   // Fecha de expedición en hora de España. El número es una vista previa: el definitivo lo asigna el
   // servidor al guardar (serie FACT-<año>, correlativa por cuenta; lib/invoices/numeracion.ts).
   const today = fechaHoyEspana();
