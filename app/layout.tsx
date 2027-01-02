@@ -15,7 +15,7 @@ export const metadata: Metadata = {
     template: "%s | KUENTAS.EU",
   },
   description:
-    "App con IA para autónomos españoles. Estima el IVA y el IRPF en tiempo real, crea facturas legales, importa tus movimientos por CSV y predice tu cash flow. Plan gratuito; de pago desde 9,99 €/mes.",
+    "App con IA para autónomos españoles. Estima el IVA y el IRPF en tiempo real, crea facturas legales, envíalas por email e importa tus movimientos por CSV. Plan gratuito; de pago desde 9,99 €/mes.",
   keywords: [
     "app autónomos",
     "gestión financiera autónomos",

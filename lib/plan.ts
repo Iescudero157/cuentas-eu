@@ -158,6 +158,23 @@ export function planEfectivo(datos: DatosPlan | null | undefined, ahora: Date = 
   return estadoPlan(datos, ahora).efectivo;
 }
 
+// Previsión de caja (Iván, 2-ene-2027): es de Creator y Business. Hasta el 31 de enero de 2027 sigue abierta a todos, con
+// un aviso en su página; se cierra sola por fecha, sin publicar nada.
+export const CIERRE_PREVISION_CAJA = "2027-02-01T00:00:00+01:00";
+
+export function previsionCajaCerrada(ahora: Date = new Date()): boolean {
+  return ahora.getTime() >= Date.parse(CIERRE_PREVISION_CAJA);
+}
+
+/** «abierta»: su plan la incluye. «aviso»: la ve, pero la pierde el día del cierre. «cerrada»: su plan no la incluye. */
+export type AccesoPrevision = "abierta" | "aviso" | "cerrada";
+
+export function accesoPrevisionCaja(datos: DatosPlan | null | undefined, ahora: Date = new Date()): AccesoPrevision {
+  const plan = planEfectivo(datos, ahora);
+  if (plan === "creator" || plan === "business") return "abierta";
+  return previsionCajaCerrada(ahora) ? "cerrada" : "aviso";
+}
+
 /**
  * Pie de las facturas del plan Gratis (29-nov-2026): una línea discreta al pie del PDF, fuera de los datos de la
  * factura y del QR de VERI*FACTU. Las facturas de los planes de pago no llevan pie de Kuentas.

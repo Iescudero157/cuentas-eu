@@ -23,6 +23,7 @@ import {
 import { useState } from "react";
 import { AuthProvider, useAuth } from "@/lib/hooks/useAuth";
 import { esDemoAbierta } from "@/lib/auth/sesion-navegador";
+import { accesoPrevisionCaja } from "@/lib/plan";
 import AvisoCambioResponsable from "@/components/AvisoCambioResponsable";
 import AvisoPoliticaPrivacidad from "@/components/AvisoPoliticaPrivacidad";
 
@@ -33,7 +34,7 @@ const navItems = [
   { href: "/dashboard/facturas", label: "Facturas", icon: FileText },
   { href: "/dashboard/verifactu", label: "Verifactu", icon: ShieldCheck },
   { href: "/dashboard/impuestos", label: "Impuestos", icon: Calculator },
-  { href: "/dashboard/cashflow", label: "Cash Flow", icon: BarChart3 },
+  { href: "/dashboard/cashflow", label: "Previsión de caja", icon: BarChart3 },
   { href: "/dashboard/clientes", label: "Clientes", icon: Users },
   { href: "/dashboard/importar", label: "Importar / OCR", icon: Upload },
   { href: "/dashboard/ajustes", label: "Ajustes", icon: Settings },
@@ -52,6 +53,9 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
     .join("")
     .slice(0, 2)
     .toUpperCase();
+
+  // En la demo se enseña entera; en una cuenta, la etiqueta dice que la previsión pide otro plan.
+  const previsionCerrada = !isDemo && !!profile && accesoPrevisionCaja(profile) === "cerrada";
 
   const isActive = (href: string) => {
     if (href === "/dashboard") return pathname === "/dashboard";
@@ -109,6 +113,9 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
           >
             <item.icon className="w-5 h-5" />
             {item.label}
+            {item.href === "/dashboard/cashflow" && previsionCerrada && (
+              <span className="ml-auto text-[11px] bg-purple-100 text-purple-800 px-2 py-0.5 rounded-full">Creator</span>
+            )}
           </Link>
         ))}
         <a

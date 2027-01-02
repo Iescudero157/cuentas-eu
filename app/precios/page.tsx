@@ -26,10 +26,14 @@ const plans = [
       "📊 Estimación IRPF e IVA en tiempo real",
       "Resumen mensual de ingresos/gastos",
       "Plazos fiscales en pantalla (303, 130, 100)",
+      "📥 Importación del CSV de tu banco",
+      "📧 Envío de facturas por email",
+      "📤 Exportación de facturas, ingresos y gastos en CSV",
       "App web y móvil",
     ],
     unavailable: [
       "Escaneo OCR de facturas y tickets",
+      "Previsión de caja",
     ],
     cta: "Empezar gratis",
     highlighted: false,
@@ -46,8 +50,7 @@ const plans = [
       "Todo lo del plan Gratis",
       "Facturas ilimitadas",
       "🔍 Escaneo OCR de facturas y tickets con IA",
-      "📥 Importación CSV desde tu banco",
-      "📧 Envío de facturas por email",
+      "📄 PDF de tus facturas sin el pie de Kuentas",
       "Soporte prioritario",
     ],
     cta: "Suscribirme ahora",
@@ -63,8 +66,7 @@ const plans = [
     color: "text-purple-600",
     features: [
       "Todo de Autónomo",
-      "📈 Cash flow forecast 3 meses",
-      "📤 Exportación CSV y PDF para tu gestoría",
+      "📈 Previsión de caja a 3 meses, con tres escenarios (hasta el 31 de enero de 2027, abierta en todos los planes)",
     ],
     cta: "Suscribirme ahora",
     highlighted: false,
@@ -232,7 +234,8 @@ export default function PreciosPage() {
             return (
               <div
                 key={plan.id}
-                className={`rounded-2xl p-8 border-2 bg-white transition relative flex flex-col ${
+                id={plan.id}
+                className={`scroll-mt-8 rounded-2xl p-8 border-2 bg-white transition relative flex flex-col ${
                   plan.highlighted
                     ? "border-brand-blue shadow-xl shadow-brand-blue/10"
                     : "border-brand-border hover:border-brand-blue/30"

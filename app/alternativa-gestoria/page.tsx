@@ -34,8 +34,8 @@ const incluye = [
   "Categorización automática de gastos con IA",
   "Escaneo OCR de facturas y tickets",
   "Plazos fiscales en pantalla",
-  "Importación de movimientos bancarios por CSV",
-  "Envío de facturas por email",
+  "PDF de tus facturas sin el pie de Kuentas",
+  "Importación del CSV del banco, envío de facturas por email y exportación en CSV, como en el plan gratuito",
 ];
 
 const faqs = [
@@ -49,7 +49,7 @@ const faqs = [
   },
   {
     q: "¿Qué incluye el plan gratuito comparado con el de pago?",
-    a: "El plan gratuito incluye hasta 5 facturas al mes, la IA que propone la categoría de cada gasto, la estimación del IVA y del IRPF en tiempo real, el dashboard financiero básico y los plazos fiscales en pantalla. El plan Autónomo (€9,99/mes) añade facturas ilimitadas y el escaneo OCR de tickets y facturas.",
+    a: "El plan gratuito incluye hasta 5 facturas al mes, la IA que propone la categoría de cada gasto, la estimación del IVA y del IRPF en tiempo real, el dashboard financiero básico, los plazos fiscales en pantalla, la importación del CSV del banco, el envío de facturas por email y la exportación en CSV. El plan Autónomo (€9,99/mes) añade facturas ilimitadas, el escaneo OCR de tickets y facturas y los PDF sin el pie de Kuentas.",
   },
 ];
 
@@ -103,7 +103,7 @@ export default function AlternativaGestoriaPage() {
       <section className="bg-brand-blue py-14">
         <div className="max-w-4xl mx-auto px-5">
           <h2 className="text-2xl font-bold text-white text-center mb-2">Qué incluye el plan Autónomo — €9,99/mes</h2>
-          <p className="text-white/60 text-center text-sm mb-8">IVA incluido y sin permanencia. El plan gratuito ya incluye hasta 5 facturas al mes, la IA que propone la categoría de tus gastos y la estimación del IVA y del IRPF.</p>
+          <p className="text-white/60 text-center text-sm mb-8">IVA incluido y sin permanencia. El plan gratuito ya incluye hasta 5 facturas al mes, la IA que propone la categoría de tus gastos, la estimación del IVA y del IRPF, la importación del CSV del banco, el envío por email y la exportación en CSV.</p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {incluye.map((item) => (
               <div key={item} className="flex items-start gap-3 bg-white/10 rounded-xl p-4">

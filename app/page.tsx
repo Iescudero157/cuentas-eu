@@ -17,7 +17,7 @@ import LandingNav from "./_components/LandingNav";
 export const metadata: Metadata = {
   title: "KUENTAS.EU — App Gestión Financiera con IA para Autónomos Españoles",
   description:
-    "Importa tus movimientos por CSV, estima el IVA y el IRPF en tiempo real, crea facturas legales y predice tu cash flow. La app financiera pensada para autónomos españoles. Plan gratuito disponible.",
+    "Importa tus movimientos por CSV, estima el IVA y el IRPF en tiempo real, crea facturas legales y envíalas por email. La app financiera pensada para autónomos españoles. Plan gratuito disponible.",
   alternates: { canonical: "https://app.kuentas.eu" },
 };
 
@@ -48,8 +48,8 @@ const features = [
   },
   {
     icon: Zap,
-    title: "Cash Flow inteligente",
-    desc: "Predice tu flujo de caja para los próximos 3 meses basándose en tus patrones reales.",
+    title: "Previsión de caja",
+    desc: "Proyecta tus ingresos y gastos a los próximos 3 meses a partir de los últimos, en tres escenarios. En los planes Creator y Business.",
     color: "bg-orange-500",
   },
   {
@@ -72,6 +72,9 @@ const plans = [
       "Estimación de IVA e IRPF",
       "Resumen mensual",
       "Plazos fiscales en pantalla",
+      "Importación del CSV del banco",
+      "Envío de facturas por email",
+      "Exportación en CSV",
     ],
     cta: "Empezar gratis",
     href: "/registro",
@@ -85,7 +88,7 @@ const plans = [
       "Todo lo del plan Gratis",
       "Facturas ilimitadas",
       "Escaneo de tickets y facturas con IA",
-      "Importación CSV de movimientos",
+      "PDF sin el pie de Kuentas",
       "Soporte prioritario",
     ],
     cta: "Elegir plan",
@@ -98,8 +101,7 @@ const plans = [
     desc: "Con previsión de caja",
     features: [
       "Todo de Autónomo",
-      "Cash flow forecast (3 meses)",
-      "Exportación CSV y PDF para tu gestoría",
+      "Previsión de caja a 3 meses, con tres escenarios",
     ],
     cta: "Elegir plan",
     href: "/precios#creator",
@@ -180,7 +182,7 @@ const jsonLdSoftware = {
   url: "https://app.kuentas.eu",
   installUrl: "https://play.google.com/store/apps/details?id=eu.kuentas.app",
   description:
-    "App con IA para autónomos españoles. Estima el IVA y el IRPF en tiempo real, crea facturas legales, importa tus movimientos por CSV y predice tu cash flow.",
+    "App con IA para autónomos españoles. Estima el IVA y el IRPF en tiempo real, crea facturas legales e importa tus movimientos por CSV. Con previsión de caja en los planes Creator y Business.",
   offers: {
     "@type": "Offer",
     price: "0",
@@ -198,7 +200,7 @@ const jsonLdSoftware = {
     "Estimación del IVA en tiempo real (modelo 303)",
     "Estimación del IRPF (modelo 130)",
     "Facturación legal",
-    "Cash flow forecast 3 meses",
+    "Previsión de caja a 3 meses (planes Creator y Business)",
     "Plazos fiscales en pantalla",
   ],
 };
@@ -262,8 +264,8 @@ export default function LandingPage() {
               <span className="text-brand-blue">Todas tus cuentas, en una app.</span>
             </h1>
             <p className="mt-6 text-lg md:text-xl text-brand-muted max-w-2xl mx-auto">
-              Importa tus movimientos, categoriza gastos con IA, estima impuestos en tiempo real, factura en
-              segundos y predice tu cash flow. Diseñada para autónomos españoles.
+              Importa tus movimientos, categoriza gastos con IA, estima impuestos en tiempo real y factura en
+              segundos. Diseñada para autónomos españoles.
             </p>
             <div className="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4">
               <Link
