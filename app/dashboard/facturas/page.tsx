@@ -1370,7 +1370,7 @@ export default function FacturasPage() {
                 className="w-full px-3 py-2.5 border border-brand-border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue/20 focus:border-brand-blue"
               />
               <p className="text-xs text-brand-muted mt-1.5">
-                Se registrará automáticamente como ingreso en el Cash Flow
+                Se registrará automáticamente como ingreso
               </p>
             </div>
 
